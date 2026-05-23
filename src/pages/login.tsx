@@ -35,37 +35,19 @@ export default function LoginPage() {
 
     try {
       if (isLogin) {
-        const result = await signIn(email, password);
-        if (result.error) {
-          setError(result.error.message);
-          toast({
-            title: "Login Failed",
-            description: result.error.message,
-            variant: "destructive",
-          });
-        } else {
-          toast({
-            title: "Success",
-            description: "Logged in successfully",
-          });
-          router.push("/dashboard");
-        }
+        await signIn(email, password);
+        toast({
+          title: "Success",
+          description: "Logged in successfully",
+        });
+        router.push("/dashboard");
       } else {
-        const result = await signUp(email, password);
-        if (result.error) {
-          setError(result.error.message);
-          toast({
-            title: "Signup Failed",
-            description: result.error.message,
-            variant: "destructive",
-          });
-        } else {
-          toast({
-            title: "Account Created",
-            description: "Please check your email to verify your account",
-          });
-          setIsLogin(true);
-        }
+        await signUp(email, password);
+        toast({
+          title: "Account Created",
+          description: "Please check your email to verify your account",
+        });
+        setIsLogin(true);
       }
     } catch (err: any) {
       const errorMsg = err.message || "An error occurred";
