@@ -23,7 +23,6 @@ export default function CheckoutPage() {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [transactionId, setTransactionId] = useState("");
-  const [paymentProof, setPaymentProof] = useState("");
   const [userGstNumber, setUserGstNumber] = useState("");
   const [mobile, setMobile] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -70,7 +69,6 @@ export default function CheckoutPage() {
       paymentMethod: "upi",
       amount: totalAmount,
       cartItems: items,
-      paymentProofUrl: paymentProof.trim() || undefined,
       userGstNumber: userGstNumber.trim() || undefined,
       mobile: mobile.trim(),
       isGujarat: isGujarat,
@@ -154,7 +152,6 @@ export default function CheckoutPage() {
                     <div key={item.tool_id} className="flex justify-between items-start">
                       <div className="flex-1">
                         <p className="font-medium">{item.tool_name}</p>
-                        <Badge variant="outline" className="mt-1">{item.category}</Badge>
                       </div>
                       <p className="font-semibold">
                         {item.is_free ? "Free" : `₹${item.price.toLocaleString("en-IN")}`}
@@ -298,22 +295,6 @@ export default function CheckoutPage() {
                     />
                     <p className="text-xs text-muted-foreground">
                       12-digit UPI reference number from your payment app
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="payment-proof">
-                      Payment Screenshot URL (Optional)
-                    </Label>
-                    <Input
-                      id="payment-proof"
-                      value={paymentProof}
-                      onChange={(e) => setPaymentProof(e.target.value)}
-                      placeholder="https://example.com/screenshot.png"
-                      type="url"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Upload your screenshot to a service like Imgur and paste the link
                     </p>
                   </div>
 

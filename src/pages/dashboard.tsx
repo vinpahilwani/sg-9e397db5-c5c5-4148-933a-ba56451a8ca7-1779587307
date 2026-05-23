@@ -8,14 +8,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Calculator, FileText, Building2, Hotel, Plane, Info, Users, Receipt, LogOut, AlertCircle, Globe, Clock } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Loader2, Calculator, FileText, Building2, Hotel, Plane, Info, Users, Receipt, LogOut, AlertCircle, Globe, Clock, CheckCircle, XCircle } from "lucide-react";
 import { getUserSubscriptions, type ToolSubscription } from "@/services/subscriptionService";
+import { getUserTransactions, type Transaction } from "@/services/transactionService";
+import { supabase } from "@/lib/supabase";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardPage() {
   const { user, loading, signOut } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("tools");
   const [subscriptions, setSubscriptions] = useState<ToolSubscription[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loadingSubscriptions, setLoadingSubscriptions] = useState(true);
+  const [loadingTransactions, setLoadingTransactions] = useState(false);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+  
+  // Profile form state
+  const [profile, setProfile] = useState({
+    mobile_number: "",
+    gst_number: "",
+    city: "",
+    state: "",
+  });
 
   useEffect(() => {
     if (!loading && !user) {
@@ -26,6 +45,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (user) {
       loadSubscriptions();
+      loadProfile();
     }
   }, [user]);
 
@@ -35,6 +55,64 @@ export default function DashboardPage() {
     const subs = await getUserSubscriptions(user.id);
     setSubscriptions(subs);
     setLoadingSubscriptions(false);
+  };
+
+  const loadTransactions = async () => {
+    if (!user) return;
+    setLoadingTransactions(true);
+    const result = await getUserTransactions();
+    if (result.success && result.data) {
+      setTransactions(result.data);
+    }
+    setLoadingTransactions(false);
+  };
+
+  const loadProfile = async () => {
+    if (!user) return;
+    setLoadingProfile(true);
+    const { data } = await supabase
+      .from("profiles")
+      .select("mobile_number, gst_number, city, state")
+      .eq("id", user.id)
+      .single();
+    
+    if (data) {
+      setProfile({
+        mobile_number: data.mobile_number || "",
+        gst_number: data.gst_number || "",
+        city: data.city || "",
+        state: data.state || "",
+      });
+    }
+    setLoadingProfile(false);
+  };
+
+  const handleProfileUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        mobile_number: profile.mobile_number,
+        gst_number: profile.gst_number,
+        city: profile.city,
+        state: profile.state,
+      })
+      .eq("id", user.id);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update profile",
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Success",
+        description: "Profile updated successfully",
+      });
+    }
   };
 
   if (loading) {
@@ -112,130 +190,314 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-          {/* Active Subscriptions Section */}
-          <section>
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold text-foreground mb-2">Your Tools</h2>
-              <p className="text-muted-foreground">Active tool subscriptions with expiry dates</p>
-            </div>
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <TabsList className="grid w-full max-w-md grid-cols-3">
+              <TabsTrigger value="tools">Your Tools</TabsTrigger>
+              <TabsTrigger value="transactions" onClick={() => !transactions.length && loadTransactions()}>
+                Transactions
+              </TabsTrigger>
+              <TabsTrigger value="profile">Profile</TabsTrigger>
+            </TabsList>
 
-            {loadingSubscriptions ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              </div>
-            ) : activeSubscriptions.length === 0 ? (
-              <>
-                <Alert className="mb-6">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    You currently have no active tool subscriptions. Browse our category pages to subscribe to professional tools via UPI payment.
-                    <div className="mt-4 flex gap-3 flex-wrap">
-                      <Link href="/for-ca">
-                        <Button variant="outline" size="sm">For CAs</Button>
-                      </Link>
-                      <Link href="/for-hospitals">
-                        <Button variant="outline" size="sm">For Hospitals</Button>
-                      </Link>
-                      <Link href="/for-hotels">
-                        <Button variant="outline" size="sm">For Hotels</Button>
-                      </Link>
-                      <Link href="/for-nri">
-                        <Button variant="outline" size="sm">For NRIs</Button>
-                      </Link>
-                    </div>
-                  </AlertDescription>
-                </Alert>
-                <Card className="border-dashed">
-                  <CardContent className="py-12 text-center">
-                    <Globe className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-                    <p className="text-muted-foreground">
-                      No active subscriptions. Subscribe to tools to see them here.
-                    </p>
-                  </CardContent>
-                </Card>
-              </>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {activeSubscriptions.map((sub) => {
-                  const daysRemaining = getDaysRemaining(sub.valid_till);
-                  const isExpiringSoon = daysRemaining <= 30;
-                  
-                  return (
-                    <Card 
-                      key={sub.id}
-                      className="border-border hover:border-primary transition-colors cursor-pointer group"
-                      onClick={() => router.push(getToolHref(sub.tool_category, sub.tool_name))}
-                    >
-                      <CardHeader>
-                        <div className="flex justify-between items-start mb-3">
-                          <div className="group-hover:scale-110 transition-transform">
-                            {getCategoryIcon(sub.tool_category)}
-                          </div>
-                          <Badge variant={sub.tool_price === 0 ? "secondary" : "default"}>
-                            {sub.tool_price === 0 ? "Free" : `₹${sub.tool_price}`}
-                          </Badge>
+            {/* Your Tools Tab */}
+            <TabsContent value="tools" className="space-y-8">
+              <section>
+                <div className="mb-6">
+                  <h2 className="text-2xl font-bold text-foreground mb-2">Your Tools</h2>
+                  <p className="text-muted-foreground">Active tool subscriptions with expiry dates</p>
+                </div>
+
+                {loadingSubscriptions ? (
+                  <div className="flex justify-center py-12">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : activeSubscriptions.length === 0 ? (
+                  <>
+                    <Alert className="mb-6">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        You currently have no active tool subscriptions. Browse our pages to subscribe to professional tools via UPI payment.
+                        <div className="mt-4 flex gap-3 flex-wrap">
+                          <Link href="/for-ca">
+                            <Button variant="outline" size="sm">For CAs</Button>
+                          </Link>
+                          <Link href="/for-hospitals">
+                            <Button variant="outline" size="sm">For Hospitals</Button>
+                          </Link>
+                          <Link href="/for-hotels">
+                            <Button variant="outline" size="sm">For Hotels</Button>
+                          </Link>
+                          <Link href="/for-nri">
+                            <Button variant="outline" size="sm">For NRIs</Button>
+                          </Link>
                         </div>
-                        <CardTitle className="text-lg">{sub.tool_name}</CardTitle>
-                        <CardDescription className="capitalize">{sub.tool_category} Tool</CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="flex items-center gap-2 text-sm">
-                          <Clock className="h-4 w-4 text-muted-foreground" />
-                          <span className={isExpiringSoon ? "text-orange-600 font-medium" : "text-muted-foreground"}>
-                            {isExpiringSoon 
-                              ? `Expires in ${daysRemaining} days` 
-                              : `Valid till ${formatExpiryDate(sub.valid_till)}`}
-                          </span>
-                        </div>
-                        <Button className="w-full" variant="default">
-                          Access Tool
-                        </Button>
+                      </AlertDescription>
+                    </Alert>
+                    <Card className="border-dashed">
+                      <CardContent className="py-12 text-center">
+                        <Globe className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
+                        <p className="text-muted-foreground">
+                          No active subscriptions. Subscribe to tools to see them here.
+                        </p>
                       </CardContent>
                     </Card>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+                  </>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {activeSubscriptions.map((sub) => {
+                      const daysRemaining = getDaysRemaining(sub.valid_till);
+                      const isExpiringSoon = daysRemaining <= 30;
+                      
+                      return (
+                        <Card 
+                          key={sub.id}
+                          className="border-border hover:border-primary transition-colors cursor-pointer group"
+                          onClick={() => router.push(getToolHref(sub.tool_category, sub.tool_name))}
+                        >
+                          <CardHeader>
+                            <div className="flex justify-between items-start mb-3">
+                              <div className="group-hover:scale-110 transition-transform">
+                                {getCategoryIcon(sub.tool_category)}
+                              </div>
+                              <Badge variant={sub.tool_price === 0 ? "secondary" : "default"}>
+                                {sub.tool_price === 0 ? "Free" : `₹${sub.tool_price}`}
+                              </Badge>
+                            </div>
+                            <CardTitle className="text-lg">{sub.tool_name}</CardTitle>
+                          </CardHeader>
+                          <CardContent className="space-y-3">
+                            <div className="flex items-center gap-2 text-sm">
+                              <Clock className="h-4 w-4 text-muted-foreground" />
+                              <span className={isExpiringSoon ? "text-orange-600 font-medium" : "text-muted-foreground"}>
+                                {isExpiringSoon 
+                                  ? `Expires in ${daysRemaining} days` 
+                                  : `Valid till ${formatExpiryDate(sub.valid_till)}`}
+                              </span>
+                            </div>
+                            <Button className="w-full" variant="default">
+                              Access Tool
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
 
-          {/* Expired Subscriptions */}
-          {expiredSubscriptions.length > 0 && (
-            <section>
+              {/* Expired Subscriptions */}
+              {expiredSubscriptions.length > 0 && (
+                <section>
+                  <div className="mb-6">
+                    <h2 className="text-xl font-bold text-foreground mb-2">Expired Subscriptions</h2>
+                    <p className="text-sm text-muted-foreground">Renew to regain access</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {expiredSubscriptions.map((sub) => (
+                      <Card 
+                        key={sub.id}
+                        className="border-border opacity-60"
+                      >
+                        <CardHeader>
+                          <div className="flex justify-between items-start mb-3">
+                            <div className="opacity-50">
+                              {getCategoryIcon(sub.tool_category)}
+                            </div>
+                            <Badge variant="outline">Expired</Badge>
+                          </div>
+                          <CardTitle className="text-lg">{sub.tool_name}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                          <div className="text-sm text-muted-foreground">
+                            Expired: {formatExpiryDate(sub.valid_till)}
+                          </div>
+                          <Button className="w-full" variant="outline" size="sm">
+                            Renew Subscription
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </TabsContent>
+
+            {/* Transactions Tab */}
+            <TabsContent value="transactions" className="space-y-6">
               <div className="mb-6">
-                <h2 className="text-xl font-bold text-foreground mb-2">Expired Subscriptions</h2>
-                <p className="text-sm text-muted-foreground">Renew to regain access</p>
+                <h2 className="text-2xl font-bold text-foreground mb-2">My Transactions</h2>
+                <p className="text-muted-foreground">View your payment submissions and approval status</p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {expiredSubscriptions.map((sub) => (
-                  <Card 
-                    key={sub.id}
-                    className="border-border opacity-60"
-                  >
-                    <CardHeader>
-                      <div className="flex justify-between items-start mb-3">
-                        <div className="opacity-50">
-                          {getCategoryIcon(sub.tool_category)}
+              {loadingTransactions ? (
+                <div className="flex justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : transactions.length === 0 ? (
+                <Card className="border-dashed">
+                  <CardContent className="py-12 text-center">
+                    <Receipt className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
+                    <p className="text-muted-foreground mb-4">
+                      No transactions yet. Add tools to cart and checkout to make your first purchase.
+                    </p>
+                    <Link href="/for-ca">
+                      <Button>Browse Tools</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  {transactions.map((txn) => (
+                    <Card key={txn.id}>
+                      <CardHeader>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <CardTitle className="text-lg mb-2">
+                              Transaction #{txn.transaction_id}
+                            </CardTitle>
+                            <CardDescription>
+                              {new Date(txn.created_at).toLocaleDateString('en-IN', { 
+                                year: 'numeric', 
+                                month: 'long', 
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </CardDescription>
+                          </div>
+                          <div>
+                            {txn.status === 'pending' && (
+                              <Badge variant="outline" className="bg-yellow-500/10 text-yellow-700 dark:text-yellow-400">
+                                <Clock className="mr-1 h-3 w-3" />
+                                Pending Review
+                              </Badge>
+                            )}
+                            {txn.status === 'approved' && (
+                              <Badge variant="default" className="bg-green-500/10 text-green-700 dark:text-green-400">
+                                <CheckCircle className="mr-1 h-3 w-3" />
+                                Approved
+                              </Badge>
+                            )}
+                            {txn.status === 'rejected' && (
+                              <Badge variant="destructive">
+                                <XCircle className="mr-1 h-3 w-3" />
+                                Rejected
+                              </Badge>
+                            )}
+                          </div>
                         </div>
-                        <Badge variant="outline">Expired</Badge>
-                      </div>
-                      <CardTitle className="text-lg">{sub.tool_name}</CardTitle>
-                      <CardDescription className="capitalize">{sub.tool_category} Tool</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="text-sm text-muted-foreground">
-                        Expired: {formatExpiryDate(sub.valid_till)}
-                      </div>
-                      <Button className="w-full" variant="outline" size="sm">
-                        Renew Subscription
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div>
+                          <p className="text-sm font-medium mb-2">Tools Purchased:</p>
+                          <div className="flex flex-wrap gap-2">
+                            {txn.cart_items?.map((item: any, idx: number) => (
+                              <Badge key={idx} variant="secondary">
+                                {item.tool_name}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="flex justify-between items-center pt-2 border-t">
+                          <span className="text-sm text-muted-foreground">Total Amount</span>
+                          <span className="text-xl font-bold">₹{txn.amount?.toLocaleString('en-IN')}</span>
+                        </div>
+                        {txn.status === 'rejected' && txn.rejection_reason && (
+                          <Alert variant="destructive">
+                            <AlertDescription>
+                              <strong>Rejection Reason:</strong> {txn.rejection_reason}
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                        {txn.status === 'pending' && (
+                          <Alert>
+                            <AlertDescription>
+                              Your transaction is being reviewed. You'll receive access within 24 hours after approval.
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            {/* Profile Tab */}
+            <TabsContent value="profile" className="space-y-6">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold text-foreground mb-2">Profile Settings</h2>
+                <p className="text-muted-foreground">Manage your contact and billing information</p>
               </div>
-            </section>
-          )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Personal Information</CardTitle>
+                  <CardDescription>Update your contact details for billing and communication</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loadingProfile ? (
+                    <div className="flex justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    </div>
+                  ) : (
+                    <form onSubmit={handleProfileUpdate} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="mobile">Mobile Number</Label>
+                        <Input
+                          id="mobile"
+                          type="tel"
+                          value={profile.mobile_number}
+                          onChange={(e) => setProfile({ ...profile, mobile_number: e.target.value })}
+                          placeholder="+91 98765 43210"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="city">City</Label>
+                        <Input
+                          id="city"
+                          value={profile.city}
+                          onChange={(e) => setProfile({ ...profile, city: e.target.value })}
+                          placeholder="Ahmedabad"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="state">State</Label>
+                        <Input
+                          id="state"
+                          value={profile.state}
+                          onChange={(e) => setProfile({ ...profile, state: e.target.value })}
+                          placeholder="Gujarat"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="gst">GST Number (Optional)</Label>
+                        <Input
+                          id="gst"
+                          value={profile.gst_number}
+                          onChange={(e) => setProfile({ ...profile, gst_number: e.target.value })}
+                          placeholder="22AAAAA0000A1Z5"
+                          maxLength={15}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Required for GST invoices
+                        </p>
+                      </div>
+
+                      <Button type="submit" className="w-full">
+                        Save Changes
+                      </Button>
+                    </form>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </main>
       </div>
     </>
