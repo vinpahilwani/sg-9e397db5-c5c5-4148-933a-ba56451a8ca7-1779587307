@@ -20,6 +20,7 @@ import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/s
 import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
 import { getAllTools, createTool, updateTool, deleteTool, type Tool } from "@/services/toolsService";
 import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userService";
+import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } from "@/services/settingsService";
 import { supabase } from "@/lib/supabase";
 
 export default function AdminPage() {
@@ -30,8 +31,11 @@ export default function AdminPage() {
   const [tools, setTools] = useState<Tool[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [users, setUsers] = useState<UserWithLicenses[]>([]);
+  const [settings, setSettings] = useState<OrganizationSettings | null>(null);
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState("products");
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [uploadingQR, setUploadingQR] = useState(false);
 
   // Product form state
   const [productForm, setProductForm] = useState<Partial<Product>>({});
@@ -66,18 +70,20 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setLoadingData(true);
-    const [productsData, licensesData, toolsData, adminsData, usersData] = await Promise.all([
+    const [productsData, licensesData, toolsData, adminsData, usersData, settingsData] = await Promise.all([
       getAllProducts(),
       getAllLicenses(),
       getAllTools(),
       loadAdminUsers(),
       getAllUsersWithLicenses(),
+      getSettings(),
     ]);
     setProducts(productsData);
     setLicenses(licensesData);
     setTools(toolsData);
     setAdminUsers(adminsData);
     setUsers(usersData);
+    setSettings(settingsData);
     setLoadingData(false);
   };
 
@@ -244,6 +250,46 @@ export default function AdminPage() {
     setToolDialogOpen(true);
   };
 
+  const handleSettingsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    
+    setSavingSettings(true);
+    const success = await updateSettings({
+      business_name: settings.business_name,
+      whatsapp_number: settings.whatsapp_number,
+      upi_id: settings.upi_id,
+      payment_instructions: settings.payment_instructions,
+      support_email: settings.support_email,
+    });
+    
+    setSavingSettings(false);
+    
+    if (success) {
+      alert("Settings saved successfully!");
+    } else {
+      alert("Failed to save settings. Please try again.");
+    }
+  };
+
+  const handleQRCodeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingQR(true);
+    const url = await uploadQRCode(file);
+    
+    if (url) {
+      setSettings(prev => prev ? { ...prev, qr_code_url: url } : null);
+      await updateSettings({ qr_code_url: url });
+      alert("QR code uploaded successfully!");
+    } else {
+      alert("Failed to upload QR code. Please try again.");
+    }
+    
+    setUploadingQR(false);
+  };
+
   if (loading || loadingData) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -309,12 +355,13 @@ export default function AdminPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full max-w-4xl grid-cols-5 mb-8">
+            <TabsList className="grid w-full max-w-5xl grid-cols-6 mb-8">
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="licenses">Licenses</TabsTrigger>
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="tools">Tools</TabsTrigger>
-              <TabsTrigger value="admins">Admin Users</TabsTrigger>
+              <TabsTrigger value="admins">Admins</TabsTrigger>
+              <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
 
             {/* Products Tab */}
@@ -1045,6 +1092,153 @@ export default function AdminPage() {
                       ))}
                     </TableBody>
                   </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Settings Tab */}
+            <TabsContent value="settings" className="space-y-4">
+              <div>
+                <h2 className="text-2xl font-bold">Organization Settings</h2>
+                <p className="text-muted-foreground">Manage business details and payment information</p>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Business & Payment Configuration</CardTitle>
+                  <CardDescription>
+                    Configure WhatsApp number, QR code, and other organization details
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {settings ? (
+                    <form onSubmit={handleSettingsSubmit} className="space-y-6">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="business-name">Business Name</Label>
+                          <Input
+                            id="business-name"
+                            value={settings.business_name}
+                            onChange={(e) => setSettings({ ...settings, business_name: e.target.value })}
+                            placeholder="PGRT Tools Portal"
+                            required
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="whatsapp">WhatsApp Number</Label>
+                            <Input
+                              id="whatsapp"
+                              value={settings.whatsapp_number || ""}
+                              onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
+                              placeholder="+91 98765 43210"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              For payment confirmations
+                            </p>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="upi">UPI ID</Label>
+                            <Input
+                              id="upi"
+                              value={settings.upi_id || ""}
+                              onChange={(e) => setSettings({ ...settings, upi_id: e.target.value })}
+                              placeholder="yourname@upi"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              Your payment UPI address
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="support-email">Support Email</Label>
+                          <Input
+                            id="support-email"
+                            type="email"
+                            value={settings.support_email || ""}
+                            onChange={(e) => setSettings({ ...settings, support_email: e.target.value })}
+                            placeholder="support@pgrttools.com"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="payment-instructions">Payment Instructions</Label>
+                          <Textarea
+                            id="payment-instructions"
+                            value={settings.payment_instructions || ""}
+                            onChange={(e) => setSettings({ ...settings, payment_instructions: e.target.value })}
+                            placeholder="Instructions for customers after payment..."
+                            rows={4}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Shown on category pages alongside QR code
+                          </p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="qr-code">Payment QR Code</Label>
+                          <div className="space-y-4">
+                            {settings.qr_code_url && (
+                              <div className="border rounded-lg p-4 bg-muted/30">
+                                <p className="text-sm text-muted-foreground mb-2">Current QR Code:</p>
+                                <img 
+                                  src={settings.qr_code_url} 
+                                  alt="Payment QR Code" 
+                                  className="w-48 h-48 object-contain border rounded"
+                                />
+                              </div>
+                            )}
+                            <div>
+                              <Input
+                                id="qr-code"
+                                type="file"
+                                accept="image/*"
+                                onChange={handleQRCodeUpload}
+                                disabled={uploadingQR}
+                              />
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Upload a new QR code image (PNG, JPG)
+                              </p>
+                              {uploadingQR && (
+                                <p className="text-xs text-primary mt-2 flex items-center gap-2">
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  Uploading...
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <Button type="submit" disabled={savingSettings}>
+                          {savingSettings ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Saving...
+                            </>
+                          ) : (
+                            "Save Settings"
+                          )}
+                        </Button>
+                        <Button 
+                          type="button" 
+                          variant="outline"
+                          onClick={() => loadData()}
+                        >
+                          Reset
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
+                      <p>Loading settings...</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
