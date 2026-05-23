@@ -1,47 +1,53 @@
 import { supabase } from "@/lib/supabase";
 
 export async function getUserAllowedTools(email: string): Promise<string[]> {
-  // Query active subscriptions for this user via email lookup
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("email", email)
-    .maybeSingle();
+  const now = new Date().toISOString();
 
-  if (!profile) return [];
-
-  const { data, error } = await supabase
+  const { data: subscriptions, error } = await supabase
     .from("subscriptions")
     .select(`
       tool_id,
-      tools!inner(code)
+      tools (
+        code
+      )
     `)
-    .eq("user_id", profile.id)
+    .eq("user_id", (await supabase.from("profiles").select("id").eq("email", email).single()).data?.id || "")
     .eq("is_active", true)
-    .gte("valid_till", new Date().toISOString());
+    .gte("valid_till", now);
 
-  if (error) {
-    console.error("Error fetching allowed tools:", error);
+  if (error || !subscriptions) {
     return [];
   }
 
-  if (!data || data.length === 0) return [];
-
-  // Extract unique tool codes
-  const toolCodes = data
+  const toolCodes = subscriptions
     .map((sub: any) => sub.tools?.code)
-    .filter(Boolean);
+    .filter((code): code is string => Boolean(code));
 
   return [...new Set(toolCodes)];
 }
 
-export async function validateLicenseKey(licenseKey: string): Promise<boolean> {
-  const { data } = await supabase
-    .from("licenses")
+export async function checkToolAccess(email: string, toolCode: string): Promise<boolean> {
+  const now = new Date().toISOString();
+
+  const { data: profile } = await supabase
+    .from("profiles")
     .select("id")
-    .eq("license_key", licenseKey)
-    .eq("status", "active")
-    .gte("valid_till", new Date().toISOString())
+    .eq("email", email)
+    .single();
+
+  if (!profile) return false;
+
+  const { data } = await supabase
+    .from("subscriptions")
+    .select(`
+      id,
+      tools (
+        code
+      )
+    `)
+    .eq("user_id", profile.id)
+    .eq("is_active", true)
+    .gte("valid_till", now)
     .maybeSingle();
 
   return !!data;
