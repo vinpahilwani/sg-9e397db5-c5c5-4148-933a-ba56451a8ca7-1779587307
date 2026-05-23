@@ -5,9 +5,11 @@ export interface Tool {
   code: string;
   name: string;
   description: string | null;
+  category?: string;
   is_free: boolean;
   is_active: boolean;
   route: string;
+  display_order?: number;
   created_at: string;
   html_file_url?: string | null;
   categories?: string[];
@@ -72,17 +74,19 @@ export async function getToolsByCategory(category: string): Promise<Tool[]> {
 /**
  * Create a new tool
  */
-export async function createTool(tool: Omit<Tool, "id" | "created_at">): Promise<boolean> {
-  const { error } = await supabase
+export async function createTool(tool: Omit<Tool, "id" | "created_at">): Promise<Tool | null> {
+  const { data, error } = await supabase
     .from("tools")
-    .insert(tool);
+    .insert(tool)
+    .select()
+    .single();
 
   if (error) {
     console.error("Error creating tool:", error);
-    return false;
+    return null;
   }
 
-  return true;
+  return data;
 }
 
 /**

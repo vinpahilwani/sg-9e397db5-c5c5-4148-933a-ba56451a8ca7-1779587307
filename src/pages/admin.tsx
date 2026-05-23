@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Plus, Pencil, Trash2, AlertCircle, CheckCircle, LogOut, Shield } from "lucide-react";
-import type { Product, License, Category, AdminUser } from "@/types";
+import type { Product, License, AdminUser } from "@/types";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
 import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
 import { getAllTools, createTool, updateTool, deleteTool, uploadToolHTML, type Tool } from "@/services/toolsService";
@@ -256,7 +256,7 @@ export default function AdminPage() {
         loadData();
       }
     } else {
-      const newTool = await createTool(toolData);
+      const newTool = await createTool(toolData as Omit<Tool, "id" | "created_at">);
       if (newTool) {
         await setToolCategories(newTool.id, selectedCategories);
         setToolDialogOpen(false);
@@ -1124,6 +1124,129 @@ export default function AdminPage() {
                               <Pencil className="h-4 w-4" />
                             </Button>
                             <Button variant="ghost" size="sm" onClick={() => handleDeleteTool(tool.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            </TabsContent>
+
+            {/* Categories Tab */}
+            <TabsContent value="categories" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">Categories Management</h2>
+                  <p className="text-muted-foreground">Manage custom categories for tools</p>
+                </div>
+                <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button onClick={() => openCategoryDialog()}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Category
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>{editingCategory ? "Edit Category" : "Create New Category"}</DialogTitle>
+                      <DialogDescription>
+                        Categories are used to group tools and control access
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleCategorySubmit} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="cat-name">Name</Label>
+                        <Input
+                          id="cat-name"
+                          value={categoryForm.name || ""}
+                          onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                          placeholder="Finance"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="cat-slug">Slug</Label>
+                        <Input
+                          id="cat-slug"
+                          value={categoryForm.slug || ""}
+                          onChange={(e) => setCategoryForm({ ...categoryForm, slug: e.target.value })}
+                          placeholder="finance"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="cat-desc">Description</Label>
+                        <Textarea
+                          id="cat-desc"
+                          value={categoryForm.description || ""}
+                          onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })}
+                          placeholder="Financial tools..."
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="cat-order">Display Order</Label>
+                          <Input
+                            id="cat-order"
+                            type="number"
+                            value={categoryForm.display_order || 0}
+                            onChange={(e) => setCategoryForm({ ...categoryForm, display_order: parseInt(e.target.value) })}
+                          />
+                        </div>
+                        <div className="flex items-center space-x-2 mt-8">
+                          <input
+                            type="checkbox"
+                            id="cat-active"
+                            checked={categoryForm.is_active !== false}
+                            onChange={(e) => setCategoryForm({ ...categoryForm, is_active: e.target.checked })}
+                            className="h-4 w-4"
+                          />
+                          <Label htmlFor="cat-active" className="cursor-pointer">Active</Label>
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit">
+                          {editingCategory ? "Update Category" : "Create Category"}
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Slug</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {categories.map((category) => (
+                      <TableRow key={category.id}>
+                        <TableCell>{category.display_order}</TableCell>
+                        <TableCell className="font-medium">{category.name}</TableCell>
+                        <TableCell><code className="text-xs">{category.slug}</code></TableCell>
+                        <TableCell>
+                          {category.is_active ? (
+                            <Badge variant="secondary">Active</Badge>
+                          ) : (
+                            <Badge variant="outline">Inactive</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button variant="ghost" size="sm" onClick={() => openCategoryDialog(category)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => handleDeleteCategory(category.id)}>
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </div>
