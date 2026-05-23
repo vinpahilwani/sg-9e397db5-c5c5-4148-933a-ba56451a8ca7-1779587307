@@ -7,7 +7,7 @@ import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Calculator, FileText, Building2, Hotel, Plane, Info } from "lucide-react";
+import { Loader2, Calculator, FileText, Building2, Hotel, Plane, Info, Users, Receipt, LogOut, AlertCircle, Globe } from "lucide-react";
 import type { AllowedTool } from "@/types";
 import { FREE_TOOLS } from "@/types";
 
