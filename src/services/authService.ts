@@ -52,18 +52,29 @@ export const authService = {
   },
 
   // Sign up with email and password
-  async signUp(email: string, password: string): Promise<{ user: AuthUser | null; error: AuthError | null }> {
+  async signUp(email: string, password: string, mobileNumber?: string): Promise<{ user: AuthUser | null; error: AuthError | null }> {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${getURL()}auth/confirm-email`
+          emailRedirectTo: `${getURL()}auth/confirm-email`,
+          data: {
+            mobile_number: mobileNumber
+          }
         }
       });
 
       if (error) {
         return { user: null, error: { message: error.message, code: error.status?.toString() } };
+      }
+
+      // If signup successful and user exists, update profile with mobile number
+      if (data.user && mobileNumber) {
+        await supabase
+          .from('profiles')
+          .update({ mobile_number: mobileNumber })
+          .eq('id', data.user.id);
       }
 
       const authUser = data.user ? {

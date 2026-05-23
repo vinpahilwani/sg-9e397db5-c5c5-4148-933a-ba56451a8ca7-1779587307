@@ -30,6 +30,8 @@ export async function submitTransaction(data: {
   cartItems: CartItem[];
   paymentProofUrl?: string;
   userGstNumber?: string;
+  mobile?: string;
+  isGujarat?: boolean;
 }) {
   try {
     const { data: session } = await supabase.auth.getSession();

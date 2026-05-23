@@ -42,7 +42,7 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      await signUp(email, password);
+      await signUp(email, password, mobile);
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.message || "Failed to create account");

@@ -72,6 +72,8 @@ export default function CheckoutPage() {
       cartItems: items,
       paymentProofUrl: paymentProof.trim() || undefined,
       userGstNumber: userGstNumber.trim() || undefined,
+      mobile: mobile.trim(),
+      isGujarat: isGujarat,
     });
 
     setIsSubmitting(false);
