@@ -35,6 +35,20 @@ export default function DashboardPage() {
     city: "",
     state: "",
   });
+  const [profileForm, setProfileForm] = useState({
+    mobile: "",
+    city: "",
+    state: "gujarat",
+    gst_number: "",
+  });
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  // Validation function
+  const validateGstNumber = (gst: string): boolean => {
+    if (!gst) return true; // Optional field
+    const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    return gstRegex.test(gst);
+  };
 
   useEffect(() => {
     if (!loading && !user) {
@@ -113,6 +127,20 @@ export default function DashboardPage() {
         description: "Profile updated successfully",
       });
     }
+  };
+
+  const handleSaveProfile = async () => {
+    // Validate GST number if provided
+    if (profileForm.gst_number && !validateGstNumber(profileForm.gst_number)) {
+      toast({
+        title: "Invalid GST Number",
+        description: "GST number must be in format: 22AAAAA0000A1Z5 (15 characters)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSavingProfile(true);
   };
 
   if (loading) {
@@ -468,13 +496,17 @@ export default function DashboardPage() {
                         <Label htmlFor="gst">GST Number (Optional)</Label>
                         <Input
                           id="gst"
-                          value={profile.gst_number}
-                          onChange={(e) => setProfile({ ...profile, gst_number: e.target.value })}
+                          value={profileForm.gst_number}
+                          onChange={(e) => setProfileForm({ ...profileForm, gst_number: e.target.value.toUpperCase() })}
                           placeholder="22AAAAA0000A1Z5"
                           maxLength={15}
+                          className={profileForm.gst_number && !validateGstNumber(profileForm.gst_number) ? "border-destructive" : ""}
                         />
                         <p className="text-xs text-muted-foreground">
-                          Required for GST invoices
+                          {profileForm.gst_number && !validateGstNumber(profileForm.gst_number)
+                            ? "❌ Invalid format. Example: 22AAAAA0000A1Z5"
+                            : "For GST invoice generation"
+                          }
                         </p>
                       </div>
 

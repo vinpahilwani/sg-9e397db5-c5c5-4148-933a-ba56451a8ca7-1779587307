@@ -28,6 +28,25 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
+  // Validation functions
+  const validateGstNumber = (gst: string): boolean => {
+    if (!gst) return true; // Optional field
+    const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    return gstRegex.test(gst);
+  };
+
+  const validateTransactionId = (txnId: string): boolean => {
+    // UPI transaction IDs are typically 12 digits
+    const txnRegex = /^[0-9]{12}$/;
+    return txnRegex.test(txnId);
+  };
+
+  const validateMobile = (mob: string): boolean => {
+    // Indian mobile numbers: 10 digits
+    const mobileRegex = /^[6-9][0-9]{9}$/;
+    return mobileRegex.test(mob.replace(/[\s\-\+]/g, ''));
+  };
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -44,6 +63,7 @@ export default function CheckoutPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validate transaction ID
     if (!transactionId.trim()) {
       toast({
         title: "Error",
@@ -53,10 +73,39 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (!validateTransactionId(transactionId.trim())) {
+      toast({
+        title: "Invalid Transaction ID",
+        description: "Transaction ID must be exactly 12 digits",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate mobile number
     if (!mobile.trim()) {
       toast({
         title: "Error",
         description: "Please enter your mobile number",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!validateMobile(mobile.trim())) {
+      toast({
+        title: "Invalid Mobile Number",
+        description: "Please enter a valid 10-digit Indian mobile number",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate GST number if provided
+    if (userGstNumber.trim() && !validateGstNumber(userGstNumber.trim())) {
+      toast({
+        title: "Invalid GST Number",
+        description: "GST number must be in format: 22AAAAA0000A1Z5 (15 characters)",
         variant: "destructive",
       });
       return;
@@ -242,9 +291,17 @@ export default function CheckoutPage() {
                       type="tel"
                       value={mobile}
                       onChange={(e) => setMobile(e.target.value)}
-                      placeholder="+91 98765 43210"
+                      placeholder="9876543210"
+                      maxLength={10}
                       required
+                      className={mobile && !validateMobile(mobile) ? "border-destructive" : ""}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      {mobile && !validateMobile(mobile)
+                        ? "❌ Invalid mobile number"
+                        : "10-digit Indian mobile number"
+                      }
+                    </p>
                   </div>
 
                   <div className="space-y-2">
@@ -273,12 +330,16 @@ export default function CheckoutPage() {
                     <Input
                       id="gst-number"
                       value={userGstNumber}
-                      onChange={(e) => setUserGstNumber(e.target.value)}
+                      onChange={(e) => setUserGstNumber(e.target.value.toUpperCase())}
                       placeholder="22AAAAA0000A1Z5"
                       maxLength={15}
+                      className={userGstNumber && !validateGstNumber(userGstNumber) ? "border-destructive" : ""}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Enter your GST number if you want GST invoice
+                      {userGstNumber && !validateGstNumber(userGstNumber) 
+                        ? "❌ Invalid format. Example: 22AAAAA0000A1Z5"
+                        : "Format: 22AAAAA0000A1Z5 (15 characters)"
+                      }
                     </p>
                   </div>
 
@@ -289,12 +350,17 @@ export default function CheckoutPage() {
                     <Input
                       id="transaction-id"
                       value={transactionId}
-                      onChange={(e) => setTransactionId(e.target.value)}
-                      placeholder="Enter your UPI transaction ID"
+                      onChange={(e) => setTransactionId(e.target.value.replace(/\D/g, ''))}
+                      placeholder="123456789012"
+                      maxLength={12}
                       required
+                      className={transactionId && !validateTransactionId(transactionId) ? "border-destructive" : ""}
                     />
                     <p className="text-xs text-muted-foreground">
-                      12-digit UPI reference number from your payment app
+                      {transactionId && !validateTransactionId(transactionId)
+                        ? "❌ Must be exactly 12 digits"
+                        : "12-digit UPI reference number from your payment app"
+                      }
                     </p>
                   </div>
 
