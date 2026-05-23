@@ -41,7 +41,7 @@ export default function ForCAPage() {
       tool_id: tool.id,
       tool_name: tool.name,
       tool_code: tool.code,
-      category: tool.category,
+      category: tool.categories?.[0]?.slug || "general",
       price: tool.price,
       is_free: tool.is_free,
     });

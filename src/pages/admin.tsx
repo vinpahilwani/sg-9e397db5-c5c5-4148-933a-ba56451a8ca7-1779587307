@@ -100,7 +100,7 @@ export default function AdminPage() {
     setUsers(usersData);
     setSettings(settingsData);
     setCategories(categoriesData);
-    setTransactions(transactionsData);
+    setTransactions(transactionsData.success && transactionsData.data ? transactionsData.data : []);
     setLoadingData(false);
   };
 
