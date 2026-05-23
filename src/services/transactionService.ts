@@ -163,12 +163,15 @@ export async function approveTransaction(transactionId: string) {
       const validTill = new Date();
       validTill.setFullYear(validTill.getFullYear() + 1); // 1 year subscription
 
-      return supabase.from("subscriptions").insert({
+      return supabase.from("subscriptions").upsert({
         user_id: transaction.user_id,
         tool_id: item.tool_id,
         valid_from: validFrom.toISOString(),
         valid_till: validTill.toISOString(),
         is_active: true,
+        transaction_id: transactionId,
+      }, {
+        onConflict: 'user_id,tool_id'
       });
     });
 
@@ -179,7 +182,7 @@ export async function approveTransaction(transactionId: string) {
       console.error("Some subscriptions failed:", failed);
       return {
         success: false,
-        error: `Failed to create ${failed.length} subscription(s)`,
+        error: `Failed to create ${failed.length} subscription(s): ${failed[0].error?.message}`,
       };
     }
 
