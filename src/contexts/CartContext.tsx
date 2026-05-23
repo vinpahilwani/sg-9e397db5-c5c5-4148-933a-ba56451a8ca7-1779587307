@@ -16,6 +16,8 @@ interface CartContextType {
   removeFromCart: (toolId: string) => void;
   clearCart: () => void;
   itemCount: number;
+  subtotal: number;
+  gstAmount: number;
   totalAmount: number;
 }
 
@@ -60,10 +62,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const itemCount = items.length;
-  const totalAmount = items.reduce((sum, item) => sum + (item.is_free ? 0 : item.price), 0);
+  const subtotal = items.reduce((sum, item) => sum + (item.is_free ? 0 : item.price), 0);
+  const gstAmount = Math.round(subtotal * 0.18); // 18% GST
+  const totalAmount = subtotal + gstAmount;
 
   return (
-    <CartContext.Provider value={{ items, addToCart, removeFromCart, clearCart, itemCount, totalAmount }}>
+    <CartContext.Provider value={{ items, addToCart, removeFromCart, clearCart, itemCount, subtotal, gstAmount, totalAmount }}>
       {children}
     </CartContext.Provider>
   );

@@ -19,7 +19,7 @@ import Image from "next/image";
 export default function CheckoutPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { items, totalAmount, itemCount, clearCart } = useCart();
+  const { items, subtotal, gstAmount, totalAmount, itemCount, clearCart } = useCart();
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [transactionId, setTransactionId] = useState("");
@@ -148,12 +148,20 @@ export default function CheckoutPage() {
                     </div>
                   ))}
                 </div>
-                <div className="border-t pt-4">
-                  <div className="flex justify-between items-center">
+                <div className="border-t pt-4 space-y-2">
+                  <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>Subtotal</span>
+                    <span>₹{subtotal.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>GST (18%)</span>
+                    <span>₹{gstAmount.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t">
                     <p className="text-lg font-semibold">Total</p>
                     <p className="text-2xl font-bold">₹{totalAmount.toLocaleString("en-IN")}</p>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-1">Annual subscription</p>
+                  <p className="text-sm text-muted-foreground">Annual subscription</p>
                 </div>
               </Card>
 
@@ -201,6 +209,20 @@ export default function CheckoutPage() {
               <Card className="p-6">
                 <h2 className="text-xl font-semibold mb-4">Submit Payment Details</h2>
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="gst-number">
+                      GST Number (Optional)
+                    </Label>
+                    <Input
+                      id="gst-number"
+                      placeholder="22AAAAA0000A1Z5"
+                      maxLength={15}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Enter your GST number if you want GST invoice
+                    </p>
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="transaction-id">
                       Transaction ID / UTR Number <span className="text-destructive">*</span>

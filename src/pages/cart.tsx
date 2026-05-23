@@ -13,7 +13,7 @@ import { Trash2, ShoppingCart, ArrowRight } from "lucide-react";
 export default function CartPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { items, removeFromCart, totalAmount, itemCount } = useCart();
+  const { items, removeFromCart, subtotal, gstAmount, totalAmount, itemCount } = useCart();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -89,14 +89,23 @@ export default function CartPage() {
               </Card>
 
               <Card className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <div>
-                    <h3 className="text-lg font-semibold">Total Amount</h3>
-                    <p className="text-sm text-muted-foreground">Annual subscription fee</p>
+                <div className="space-y-3 mb-6">
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>Subtotal</span>
+                    <span>₹{subtotal.toLocaleString("en-IN")}</span>
                   </div>
-                  <div className="text-right">
-                    <p className="text-3xl font-bold">₹{totalAmount.toLocaleString("en-IN")}</p>
-                    {totalAmount === 0 && <p className="text-sm text-muted-foreground">All tools are free</p>}
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>GST (18%)</span>
+                    <span>₹{gstAmount.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div className="border-t pt-3 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold">Total Amount</h3>
+                      <p className="text-sm text-muted-foreground">Annual subscription fee</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-3xl font-bold">₹{totalAmount.toLocaleString("en-IN")}</p>
+                    </div>
                   </div>
                 </div>
                 <Button className="w-full" size="lg" asChild>
