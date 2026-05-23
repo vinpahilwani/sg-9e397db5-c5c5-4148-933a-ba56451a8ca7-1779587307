@@ -65,8 +65,10 @@ export default function DashboardPage() {
 
   const loadSubscriptions = async () => {
     if (!user) return;
+    console.log("Loading subscriptions for user:", user.id);
     setLoadingSubscriptions(true);
     const subs = await getUserSubscriptions(user.id);
+    console.log("Loaded subscriptions:", subs);
     setSubscriptions(subs);
     setLoadingSubscriptions(false);
   };
@@ -221,7 +223,9 @@ export default function DashboardPage() {
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <TabsList className="grid w-full max-w-md grid-cols-3">
-              <TabsTrigger value="tools">My Tools</TabsTrigger>
+              <TabsTrigger value="tools" onClick={() => activeTab !== 'tools' && loadSubscriptions()}>
+                My Tools
+              </TabsTrigger>
               <TabsTrigger value="transactions" onClick={() => !transactions.length && loadTransactions()}>
                 Transactions
               </TabsTrigger>
@@ -231,9 +235,23 @@ export default function DashboardPage() {
             {/* My Tools Tab */}
             <TabsContent value="tools" className="space-y-8">
               <section>
-                <div className="mb-6">
-                  <h2 className="text-2xl font-bold text-foreground mb-2">My Tools</h2>
-                  <p className="text-muted-foreground">Active tool subscriptions with expiry dates</p>
+                <div className="mb-6 flex justify-between items-center">
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">My Tools</h2>
+                    <p className="text-muted-foreground">Active tool subscriptions with expiry dates</p>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={loadSubscriptions}
+                    disabled={loadingSubscriptions}
+                  >
+                    {loadingSubscriptions ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      "Refresh"
+                    )}
+                  </Button>
                 </div>
 
                 {loadingSubscriptions ? (

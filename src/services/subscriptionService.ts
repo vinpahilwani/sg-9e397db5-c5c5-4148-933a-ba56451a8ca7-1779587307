@@ -16,6 +16,8 @@ export interface ToolSubscription {
  * Fetches all active subscriptions for a user with tool details
  */
 export async function getUserSubscriptions(userId: string): Promise<ToolSubscription[]> {
+  console.log("Fetching subscriptions for user:", userId);
+  
   const { data, error } = await supabase
     .from("subscriptions")
     .select(`
@@ -31,29 +33,38 @@ export async function getUserSubscriptions(userId: string): Promise<ToolSubscrip
       )
     `)
     .eq("user_id", userId)
-    .eq("is_active", true)
     .order("valid_till", { ascending: false });
+
+  console.log("Subscription query result:", { data, error });
 
   if (error) {
     console.error("Error fetching subscriptions:", error);
     return [];
   }
 
-  if (!data) return [];
+  if (!data) {
+    console.log("No subscription data returned");
+    return [];
+  }
 
   const now = new Date();
   
-  return data.map((sub: any) => ({
-    id: sub.id,
-    tool_id: sub.tool_id,
-    tool_name: sub.tools.name,
-    tool_category: sub.tools.category,
-    tool_price: sub.tools.price,
-    valid_from: sub.valid_from,
-    valid_till: sub.valid_till,
-    is_active: sub.is_active,
-    is_expired: new Date(sub.valid_till) < now,
-  }));
+  const subscriptions = data
+    .filter((sub: any) => sub.tools) // Only include if tools joined successfully
+    .map((sub: any) => ({
+      id: sub.id,
+      tool_id: sub.tool_id,
+      tool_name: sub.tools.name,
+      tool_category: sub.tools.category,
+      tool_price: sub.tools.price,
+      valid_from: sub.valid_from,
+      valid_till: sub.valid_till,
+      is_active: sub.is_active,
+      is_expired: new Date(sub.valid_till) < now,
+    }));
+
+  console.log("Processed subscriptions:", subscriptions);
+  return subscriptions;
 }
 
 /**
