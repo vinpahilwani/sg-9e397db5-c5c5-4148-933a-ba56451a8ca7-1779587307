@@ -192,8 +192,8 @@ export default function LoginPage() {
                 <Alert>
                   <Info className="h-4 w-4" />
                   <AlertDescription className="text-sm">
-                    <strong>New user?</strong> Browse our tools, pay via UPI, send confirmation to WhatsApp, 
-                    then create your account with the same email you provided during payment.
+                    <strong>New user?</strong> Create an account to access free tools immediately. 
+                    To unlock paid tools, visit our category pages and complete payment via UPI.
                   </AlertDescription>
                 </Alert>
               </div>
