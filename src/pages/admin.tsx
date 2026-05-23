@@ -55,6 +55,7 @@ export default function AdminPage() {
   const [editingTool, setEditingTool] = useState<string | null>(null);
   const [uploadingHTML, setUploadingHTML] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [pendingHTMLFile, setPendingHTMLFile] = useState<File | null>(null);
 
   // Category form state
   const [categoryForm, setCategoryForm] = useState<Partial<Category>>({});
@@ -259,6 +260,18 @@ export default function AdminPage() {
       const newTool = await createTool(toolData as Omit<Tool, "id" | "created_at">);
       if (newTool) {
         await setToolCategories(newTool.id, selectedCategories);
+        
+        // Upload pending HTML file if one was selected during creation
+        if (pendingHTMLFile) {
+          setUploadingHTML(true);
+          const url = await uploadToolHTML(pendingHTMLFile, newTool.code);
+          if (url) {
+            await updateTool(newTool.id, { html_file_url: url });
+          }
+          setUploadingHTML(false);
+          setPendingHTMLFile(null);
+        }
+        
         setToolDialogOpen(false);
         loadData();
       }
@@ -324,6 +337,7 @@ export default function AdminPage() {
       setEditingTool(null);
       setSelectedCategories([]);
     }
+    setPendingHTMLFile(null);
     setToolDialogOpen(true);
   };
 
@@ -1002,15 +1016,38 @@ export default function AdminPage() {
                               </a>
                             </div>
                           )}
+                          {pendingHTMLFile && (
+                            <div className="border rounded-lg p-3 bg-accent/30">
+                              <p className="text-sm text-muted-foreground mb-1">File ready to upload:</p>
+                              <p className="text-sm font-medium">{pendingHTMLFile.name}</p>
+                            </div>
+                          )}
                           <Input
                             id="tool-html"
                             type="file"
                             accept=".html,.htm"
-                            onChange={(e) => editingTool && handleHTMLUpload(e, editingTool)}
-                            disabled={uploadingHTML || !editingTool}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+
+                              if (!file.name.endsWith(".html") && !file.name.endsWith(".htm")) {
+                                alert("Please upload an HTML file (.html or .htm)");
+                                e.target.value = "";
+                                return;
+                              }
+
+                              if (editingTool) {
+                                handleHTMLUpload(e, editingTool);
+                              } else {
+                                setPendingHTMLFile(file);
+                              }
+                            }}
+                            disabled={uploadingHTML}
                           />
                           <p className="text-xs text-muted-foreground">
-                            Upload HTML file (.html or .htm) - Only available when editing existing tool
+                            {editingTool 
+                              ? "Upload HTML file (.html or .htm) - uploads immediately" 
+                              : "Select HTML file (.html or .htm) - will upload after tool creation"}
                           </p>
                           {uploadingHTML && (
                             <p className="text-xs text-primary flex items-center gap-2">
