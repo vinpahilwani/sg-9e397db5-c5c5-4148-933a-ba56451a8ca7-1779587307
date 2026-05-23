@@ -140,71 +140,89 @@ export const approveTransaction = async (transactionId: string): Promise<{ succe
       return { success: false, message: "Transaction already approved" };
     }
 
-    // Process cart items to get tool IDs
+    // Process cart items to create subscriptions
     const cartItems = Array.isArray(transaction.cart_items) ? transaction.cart_items : [];
     
-    // We need to map from whatever is in cart (likely tools_catalog ID) to actual tools table ID.
-    const { data: catalogTools } = await supabase.from("tools_catalog").select("id, code");
-    const { data: accessTools } = await supabase.from("tools").select("id, code");
+    if (cartItems.length === 0) {
+      return { success: false, message: "No items in cart" };
+    }
 
+    // Get all tools to map by code
+    const { data: allTools, error: toolsError } = await supabase
+      .from("tools")
+      .select("id, code");
+
+    if (toolsError || !allTools) {
+      console.error("Error fetching tools:", toolsError);
+      return { success: false, message: "Failed to fetch tools data" };
+    }
+
+    // Create subscriptions for each cart item
     const subscriptions = [];
     const now = new Date();
     const oneYearLater = new Date(now);
     oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
 
     for (const item of cartItems) {
-      // item might have tool_id or id, representing tools_catalog.id
-      const catalogId = item.tool_id || item.id;
-      const catalogEntry = catalogTools?.find(c => c.id === catalogId);
+      // Cart items should have tool_code or code
+      const toolCode = item.code || item.tool_code;
       
-      // If we found the catalog entry, match by code to the access tool
-      let accessToolId = null;
-      if (catalogEntry) {
-        const accessTool = accessTools?.find(t => t.code === catalogEntry.code);
-        if (accessTool) accessToolId = accessTool.id;
-      } else if (item.code) {
-        // Fallback if item has code directly
-        const accessTool = accessTools?.find(t => t.code === item.code);
-        if (accessTool) accessToolId = accessTool.id;
+      if (!toolCode) {
+        console.warn("Cart item missing code:", item);
+        continue;
       }
 
-      if (accessToolId) {
-        subscriptions.push({
-          user_id: transaction.user_id,
-          tool_id: accessToolId,
-          transaction_id: transaction.id,
-          valid_from: now.toISOString(),
-          valid_till: oneYearLater.toISOString(),
-          is_active: true,
-        });
+      // Find matching tool by code
+      const tool = allTools.find(t => t.code === toolCode);
+      
+      if (!tool) {
+        console.warn(`Tool not found for code: ${toolCode}`);
+        continue;
       }
+
+      subscriptions.push({
+        user_id: transaction.user_id,
+        tool_id: tool.id,
+        transaction_id: transaction.id,
+        valid_from: now.toISOString(),
+        valid_till: oneYearLater.toISOString(),
+        is_active: true,
+      });
     }
 
-    // Update transaction status
+    if (subscriptions.length === 0) {
+      return { success: false, message: "No valid tools found in cart items" };
+    }
+
+    // Update transaction status first
     const { error: updateError } = await supabase
       .from("transactions")
       .update({ 
         status: "approved",
+        reviewed_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
       .eq("id", transactionId);
 
     if (updateError) {
+      console.error("Error updating transaction:", updateError);
       return { success: false, message: "Failed to update transaction status" };
     }
 
-    if (subscriptions.length > 0) {
-      const { error: subsError } = await supabase
-        .from("subscriptions")
-        .upsert(subscriptions, { onConflict: 'user_id,tool_id' });
+    // Create subscriptions
+    const { error: subsError } = await supabase
+      .from("subscriptions")
+      .upsert(subscriptions, { onConflict: 'user_id,tool_id' });
 
-      if (subsError) {
-        console.error("Error creating subscriptions:", subsError);
-        return { success: false, message: "Transaction approved but failed to create subscriptions" };
-      }
+    if (subsError) {
+      console.error("Error creating subscriptions:", subsError);
+      return { success: false, message: `Transaction approved but failed to create subscriptions: ${subsError.message}` };
     }
 
-    return { success: true, message: "Transaction approved and subscriptions created" };
+    return { 
+      success: true, 
+      message: `Transaction approved and ${subscriptions.length} subscription(s) created successfully` 
+    };
   } catch (error: any) {
     console.error("Error approving transaction:", error);
     return { success: false, message: error.message || "Failed to approve transaction" };
