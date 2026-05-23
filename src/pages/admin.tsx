@@ -936,16 +936,14 @@ export default function AdminPage() {
                             </TableCell>
                             <TableCell>
                               <div className="flex gap-1">
-                                {tool.route && (
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    onClick={() => window.open(tool.route, '_blank')}
-                                    title="View tool"
-                                  >
-                                    <FileText className="h-4 w-4 text-primary" />
-                                  </Button>
-                                )}
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => window.open(`/tools/view/${tool.code}`, '_blank')}
+                                  title="View tool"
+                                >
+                                  <FileText className="h-4 w-4 text-primary" />
+                                </Button>
                                 <Button variant="ghost" size="sm" onClick={() => openDrawer("tool", tool)}>
                                   <Pencil className="h-4 w-4" />
                                 </Button>
