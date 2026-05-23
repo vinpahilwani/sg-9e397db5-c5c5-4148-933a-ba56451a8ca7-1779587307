@@ -1018,6 +1018,23 @@ export default function AdminPage() {
                       </div>
 
                       <div className="space-y-2">
+                        <Label htmlFor="tool-price">Price (₹)</Label>
+                        <Input
+                          id="tool-price"
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={toolForm.price || 0}
+                          onChange={(e) => setToolForm({ ...toolForm, price: parseInt(e.target.value) || 0 })}
+                          placeholder="5000"
+                          disabled={toolForm.is_free}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Annual subscription price (0 for free tools)
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
                         <Label htmlFor="tool-html">HTML Content File</Label>
                         <div className="space-y-2">
                           {toolForm.html_file_url && (
@@ -1120,6 +1137,7 @@ export default function AdminPage() {
                       <TableHead>Name</TableHead>
                       <TableHead>Code</TableHead>
                       <TableHead>Category</TableHead>
+                      <TableHead>Price</TableHead>
                       <TableHead>Route</TableHead>
                       <TableHead>HTML Status</TableHead>
                       <TableHead>Status</TableHead>
@@ -1135,6 +1153,13 @@ export default function AdminPage() {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">{tool.category}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          {tool.is_free ? (
+                            <span className="text-sm text-muted-foreground">Free</span>
+                          ) : (
+                            <span className="text-sm font-medium">₹{tool.price?.toLocaleString('en-IN') || 0}</span>
+                          )}
                         </TableCell>
                         <TableCell>
                           <code className="text-xs">{tool.route}</code>

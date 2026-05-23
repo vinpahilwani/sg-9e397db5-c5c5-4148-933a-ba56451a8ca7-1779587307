@@ -2,53 +2,65 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { Navigation } from "@/components/Navigation";
 import { ToolAccessGuard } from "@/components/ToolAccessGuard";
-import { useAuth } from "@/contexts/AuthContext";
 import { SEO } from "@/components/SEO";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 export default function CAToolPage() {
-  const { user } = useAuth();
   const router = useRouter();
+  const [toolId, setToolId] = useState<string | null>(null);
+  const [toolName, setToolName] = useState<string>("");
   const [htmlContent, setHtmlContent] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadToolHTML();
+    loadTool();
   }, []);
 
-  async function loadToolHTML() {
+  async function loadTool() {
     try {
-      const { data: tool } = await supabase
+      // Get the tool by code
+      const { data: tool, error } = await supabase
         .from("tools")
-        .select("html_file_url")
+        .select("id, name, html_file_url")
         .eq("code", "ca")
         .single();
 
-      if (tool?.html_file_url) {
-        const response = await fetch(tool.html_file_url);
-        const html = await response.text();
-        setHtmlContent(html);
+      if (error) throw error;
+
+      if (tool) {
+        setToolId(tool.id);
+        setToolName(tool.name);
+        
+        if (tool.html_file_url) {
+          const response = await fetch(tool.html_file_url);
+          const html = await response.text();
+          setHtmlContent(html);
+        }
       }
     } catch (error) {
-      console.error("Error loading tool HTML:", error);
+      console.error("Error loading tool:", error);
     } finally {
       setLoading(false);
     }
   }
 
+  if (loading || !toolId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <>
-      <SEO title="CA Tools - PGRT Tools Portal" />
+      <SEO title={`${toolName} - PGRT Tools Portal`} />
       <Navigation />
-      <ToolAccessGuard requiredTool="ca">
+      <ToolAccessGuard toolId={toolId} toolName={toolName}>
         <main className="min-h-screen bg-background">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              </div>
-            ) : htmlContent ? (
+            {htmlContent ? (
               <div 
                 className="tool-content"
                 dangerouslySetInnerHTML={{ __html: htmlContent }}
