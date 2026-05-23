@@ -369,14 +369,18 @@ export default function DashboardPage() {
                               <span>Valid until {new Date(sub.valid_till).toLocaleDateString()}</span>
                             </div>
 
-                            {sub.has_access && sub.route ? (
-                              <Button 
-                                className="w-full" 
-                                onClick={() => router.push(sub.route)}
+                            {sub.has_access && sub.tool_code ? (
+                              <a 
+                                href={`/tools/view/${sub.tool_code}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block"
                               >
-                                <ExternalLink className="mr-2 h-4 w-4" />
-                                Open Tool
-                              </Button>
+                                <Button className="w-full">
+                                  <ExternalLink className="mr-2 h-4 w-4" />
+                                  Open Tool
+                                </Button>
+                              </a>
                             ) : (
                               <Button 
                                 className="w-full" 
