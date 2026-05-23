@@ -357,6 +357,7 @@ export default function AdminPage() {
       upi_id: settings.upi_id,
       payment_instructions: settings.payment_instructions,
       support_email: settings.support_email,
+      organization_gst_number: settings.organization_gst_number,
     });
     
     setSavingSettings(false);
@@ -1652,6 +1653,20 @@ export default function AdminPage() {
                               Your payment UPI address
                             </p>
                           </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="org-gst">Organization GST Number</Label>
+                          <Input
+                            id="org-gst"
+                            value={settings.organization_gst_number || ""}
+                            onChange={(e) => setSettings({ ...settings, organization_gst_number: e.target.value })}
+                            placeholder="22AAAAA0000A1Z5"
+                            maxLength={15}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Your business GST number for invoices
+                          </p>
                         </div>
 
                         <div className="space-y-2">

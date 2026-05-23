@@ -24,6 +24,7 @@ export default function CheckoutPage() {
   const [mounted, setMounted] = useState(false);
   const [transactionId, setTransactionId] = useState("");
   const [paymentProof, setPaymentProof] = useState("");
+  const [userGstNumber, setUserGstNumber] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -60,6 +61,7 @@ export default function CheckoutPage() {
       amount: totalAmount,
       cartItems: items,
       paymentProofUrl: paymentProof.trim() || undefined,
+      userGstNumber: userGstNumber.trim() || undefined,
     });
 
     setIsSubmitting(false);
@@ -215,6 +217,8 @@ export default function CheckoutPage() {
                     </Label>
                     <Input
                       id="gst-number"
+                      value={userGstNumber}
+                      onChange={(e) => setUserGstNumber(e.target.value)}
                       placeholder="22AAAAA0000A1Z5"
                       maxLength={15}
                     />

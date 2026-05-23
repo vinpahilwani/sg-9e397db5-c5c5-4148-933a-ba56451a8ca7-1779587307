@@ -8,6 +8,7 @@ export interface OrganizationSettings {
   qr_code_url: string | null;
   payment_instructions: string | null;
   support_email: string | null;
+  organization_gst_number: string | null;
   updated_at: string;
   created_at: string;
 }
