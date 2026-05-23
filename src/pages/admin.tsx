@@ -507,6 +507,31 @@ export default function AdminPage() {
     setUploadingQR(false);
   };
 
+  const handleApproveTransaction = async (transactionId: string) => {
+    try {
+      const result = await approveTransaction(transactionId);
+      if (result.success) {
+        toast({
+          title: "Success",
+          description: result.message,
+        });
+        loadData(); // Reload all data to refresh transactions and subscriptions
+      } else {
+        toast({
+          title: "Error",
+          description: result.message || "Failed to approve transaction",
+          variant: "destructive",
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: err.message || "An unexpected error occurred",
+        variant: "destructive",
+      });
+    }
+  };
+
   if (loading || loadingData) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
