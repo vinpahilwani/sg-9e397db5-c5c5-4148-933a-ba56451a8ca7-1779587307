@@ -74,6 +74,9 @@ export default function AdminPage() {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
 
+  // Profiles for admin user email lookup
+  const [profiles, setProfiles] = useState<any[]>([]);
+
   // Drawer states
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerType, setDrawerType] = useState<"product" | "tool" | "license" | "category" | "admin">("product");
@@ -129,7 +132,8 @@ export default function AdminPage() {
         settingsData,
         categoriesData,
         transactionsData,
-        subscriptionsData
+        subscriptionsData,
+        profilesData,
       ] = await Promise.all([
         getAllProducts(),
         getAllTools(),
@@ -140,6 +144,7 @@ export default function AdminPage() {
         getAllCategories(),
         getAllTransactions(),
         loadAllSubscriptions(),
+        loadAllProfiles(),
       ]);
 
       setProducts(productsData);
@@ -151,6 +156,7 @@ export default function AdminPage() {
       setCategories(categoriesData);
       setTransactions(transactionsData.success && transactionsData.data ? transactionsData.data : []);
       setSubscriptions(subscriptionsData);
+      setProfiles(profilesData);
     } catch (error) {
       console.error("Error loading admin data:", error);
       toast({
@@ -160,6 +166,19 @@ export default function AdminPage() {
       });
     }
     setLoadingData(false);
+  };
+
+  const loadAllProfiles = async () => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, email")
+      .order("created_at", { ascending: false });
+    
+    if (error) {
+      console.error("Error loading profiles:", error);
+      return [];
+    }
+    return data || [];
   };
 
   const loadAllSubscriptions = async () => {
@@ -917,6 +936,16 @@ export default function AdminPage() {
                             </TableCell>
                             <TableCell>
                               <div className="flex gap-1">
+                                {tool.route && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    onClick={() => window.open(tool.route, '_blank')}
+                                    title="View tool"
+                                  >
+                                    <FileText className="h-4 w-4 text-primary" />
+                                  </Button>
+                                )}
                                 <Button variant="ghost" size="sm" onClick={() => openDrawer("tool", tool)}>
                                   <Pencil className="h-4 w-4" />
                                 </Button>
@@ -1014,7 +1043,7 @@ export default function AdminPage() {
                       <TableRow>
                         <TableHead>License Key</TableHead>
                         <TableHead>User Email</TableHead>
-                        <TableHead>Tool Category</TableHead>
+                        <TableHead>Tool</TableHead>
                         <TableHead>Valid Until</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Actions</TableHead>
@@ -1028,33 +1057,40 @@ export default function AdminPage() {
                           </TableCell>
                         </TableRow>
                       ) : (
-                        licenses.map((license) => (
-                          <TableRow key={license.id}>
-                            <TableCell><code className="text-xs">{license.license_key}</code></TableCell>
-                            <TableCell>{license.email || 'Unassigned'}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{license.tools?.toUpperCase() || 'N/A'}</Badge>
-                            </TableCell>
-                            <TableCell>
-                              {license.valid_till ? new Date(license.valid_till).toLocaleDateString() : 'N/A'}
-                            </TableCell>
-                            <TableCell>
-                              {license.status === 'active' && new Date(license.valid_till) > new Date() && <Badge variant="secondary">Active</Badge>}
-                              {license.status === 'active' && new Date(license.valid_till) <= new Date() && <Badge variant="outline">Expired</Badge>}
-                              {license.status === 'revoked' && <Badge variant="destructive">Revoked</Badge>}
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex gap-1">
-                                <Button variant="ghost" size="sm" onClick={() => openDrawer("license", license)}>
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="sm" onClick={() => handleDeleteLicense(license.id)}>
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))
+                        licenses.map((license) => {
+                          const tool = tools.find(t => t.code === license.tools);
+                          return (
+                            <TableRow key={license.id}>
+                              <TableCell><code className="text-xs">{license.license_key}</code></TableCell>
+                              <TableCell>{license.email || 'Unassigned'}</TableCell>
+                              <TableCell>
+                                {tool ? (
+                                  <Badge variant="outline">{tool.name}</Badge>
+                                ) : (
+                                  <Badge variant="outline">{license.tools?.toUpperCase() || 'N/A'}</Badge>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                {license.valid_till ? new Date(license.valid_till).toLocaleDateString() : 'N/A'}
+                              </TableCell>
+                              <TableCell>
+                                {license.status === 'active' && new Date(license.valid_till) > new Date() && <Badge variant="secondary">Active</Badge>}
+                                {license.status === 'active' && new Date(license.valid_till) <= new Date() && <Badge variant="outline">Expired</Badge>}
+                                {license.status === 'revoked' && <Badge variant="destructive">Revoked</Badge>}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex gap-1">
+                                  <Button variant="ghost" size="sm" onClick={() => openDrawer("license", license)}>
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button variant="ghost" size="sm" onClick={() => handleDeleteLicense(license.id)}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
                       )}
                     </TableBody>
                   </Table>
@@ -1158,7 +1194,7 @@ export default function AdminPage() {
                           <TableRow key={admin.user_id}>
                             <TableCell><code className="text-xs">{admin.user_id}</code></TableCell>
                             <TableCell className="font-medium">
-                              {users.find(u => u.id === admin.user_id)?.email || 'Unknown'}
+                              {profiles.find(p => p.id === admin.user_id)?.email || 'Unknown'}
                             </TableCell>
                             <TableCell>{new Date(admin.created_at).toLocaleDateString()}</TableCell>
                             <TableCell>
@@ -1480,22 +1516,25 @@ export default function AdminPage() {
                   />
                 </div>
                 <div>
-                  <Label>Allowed Tools *</Label>
+                  <Label>Tool *</Label>
                   <Select
                     value={licenseForm.tools || ""}
                     onValueChange={(value) => setLicenseForm({ ...licenseForm, tools: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
+                      <SelectValue placeholder="Select tool" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ca">CA</SelectItem>
-                      <SelectItem value="hospital">Hospital</SelectItem>
-                      <SelectItem value="hotel">Hotel</SelectItem>
-                      <SelectItem value="nri">NRI</SelectItem>
-                      <SelectItem value="all">All</SelectItem>
+                      {tools.map((tool) => (
+                        <SelectItem key={tool.id} value={tool.code}>
+                          {tool.name} ({tool.code})
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Select the specific tool this license grants access to
+                  </p>
                 </div>
                 <div>
                   <Label>Valid Until *</Label>
