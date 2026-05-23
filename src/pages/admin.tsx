@@ -14,11 +14,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Plus, Pencil, Trash2, AlertCircle, CheckCircle, LogOut } from "lucide-react";
-import type { Product, License, Category } from "@/types";
+import { Loader2, Plus, Pencil, Trash2, AlertCircle, CheckCircle, LogOut, Shield } from "lucide-react";
+import type { Product, License, Category, AdminUser } from "@/types";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
 import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
 import { getAllTools, createTool, updateTool, deleteTool, type Tool } from "@/services/toolsService";
+import { supabase } from "@/lib/supabase";
 
 export default function AdminPage() {
   const { user, loading, signOut, isAdmin } = useAuth();
@@ -26,6 +27,7 @@ export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [licenses, setLicenses] = useState<License[]>([]);
   const [tools, setTools] = useState<Tool[]>([]);
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState("products");
 
@@ -44,6 +46,10 @@ export default function AdminPage() {
   const [toolDialogOpen, setToolDialogOpen] = useState(false);
   const [editingTool, setEditingTool] = useState<string | null>(null);
 
+  // Admin user form state
+  const [adminForm, setAdminForm] = useState({ email: "" });
+  const [adminDialogOpen, setAdminDialogOpen] = useState(false);
+
   useEffect(() => {
     if (!loading && !user) {
       router.push("/login");
@@ -58,15 +64,70 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setLoadingData(true);
-    const [productsData, licensesData, toolsData] = await Promise.all([
+    const [productsData, licensesData, toolsData, adminsData] = await Promise.all([
       getAllProducts(),
       getAllLicenses(),
       getAllTools(),
+      loadAdminUsers(),
     ]);
     setProducts(productsData);
     setLicenses(licensesData);
     setTools(toolsData);
+    setAdminUsers(adminsData);
     setLoadingData(false);
+  };
+
+  const loadAdminUsers = async (): Promise<AdminUser[]> => {
+    const { data, error } = await supabase
+      .from("admin_users")
+      .select("*")
+      .order("created_at", { ascending: false });
+    
+    if (error) {
+      console.error("Error loading admin users:", error);
+      return [];
+    }
+    return data || [];
+  };
+
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const { error } = await supabase
+        .from("admin_users")
+        .insert({ email: adminForm.email });
+      
+      if (error) throw error;
+      
+      setAdminDialogOpen(false);
+      setAdminForm({ email: "" });
+      loadData();
+    } catch (error) {
+      console.error("Error adding admin:", error);
+      alert("Failed to add admin user. The email might already be an admin.");
+    }
+  };
+
+  const handleDeleteAdmin = async (email: string) => {
+    // Prevent deletion if this is the last admin
+    if (adminUsers.length <= 1) {
+      alert("Cannot delete the last admin user. Add another admin first.");
+      return;
+    }
+
+    if (confirm(`Are you sure you want to revoke admin access for ${email}?`)) {
+      try {
+        const { error } = await supabase
+          .from("admin_users")
+          .delete()
+          .eq("email", email);
+        
+        if (error) throw error;
+        loadData();
+      } catch (error) {
+        console.error("Error deleting admin:", error);
+      }
+    }
   };
 
   const handleProductSubmit = async (e: React.FormEvent) => {
@@ -244,10 +305,11 @@ export default function AdminPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full max-w-2xl grid-cols-3 mb-8">
+            <TabsList className="grid w-full max-w-3xl grid-cols-4 mb-8">
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="licenses">Licenses</TabsTrigger>
               <TabsTrigger value="tools">Tools</TabsTrigger>
+              <TabsTrigger value="admins">Admin Users</TabsTrigger>
             </TabsList>
 
             {/* Products Tab */}
@@ -759,6 +821,102 @@ export default function AdminPage() {
                     ))}
                   </TableBody>
                 </Table>
+              </Card>
+            </TabsContent>
+
+            {/* Admin Users Tab */}
+            <TabsContent value="admins" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">Admin Users Management</h2>
+                  <p className="text-muted-foreground">Grant or revoke admin access to users</p>
+                </div>
+                <Dialog open={adminDialogOpen} onOpenChange={setAdminDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Admin
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add Admin User</DialogTitle>
+                      <DialogDescription>
+                        Grant admin access to a user by their email address
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleAddAdmin} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="admin-email">Email Address</Label>
+                        <Input
+                          id="admin-email"
+                          type="email"
+                          value={adminForm.email}
+                          onChange={(e) => setAdminForm({ email: e.target.value })}
+                          placeholder="user@example.com"
+                          required
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          The user must already have an account to access the admin area
+                        </p>
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit">Add Admin</Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Current Admin Users</CardTitle>
+                  <CardDescription>
+                    Users with full access to the admin area
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Alert className="mb-4">
+                    <Shield className="h-4 w-4" />
+                    <AlertDescription>
+                      <strong>Super Admins:</strong> vinpahilwani@gmail.com, pgrtca@gmail.com, deepapahilwani@gmail.com
+                    </AlertDescription>
+                  </Alert>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Added On</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {adminUsers.map((admin) => (
+                        <TableRow key={admin.email}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-2">
+                              <Shield className="h-4 w-4 text-primary" />
+                              {admin.email}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {new Date(admin.created_at).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell>
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              onClick={() => handleDeleteAdmin(admin.email)}
+                              disabled={adminUsers.length <= 1}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
               </Card>
             </TabsContent>
           </Tabs>
