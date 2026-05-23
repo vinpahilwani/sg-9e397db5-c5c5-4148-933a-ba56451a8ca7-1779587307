@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -642,21 +642,21 @@ export default function AdminPage() {
                       <SelectItem value="nri">NRI</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
-                    <DialogTrigger asChild>
+                  <Sheet open={productDialogOpen} onOpenChange={setProductDialogOpen}>
+                    <SheetTrigger asChild>
                       <Button onClick={() => openProductDialog()}>
                         <Plus className="mr-2 h-4 w-4" />
                         Add Product
                       </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl">
-                      <DialogHeader>
-                        <DialogTitle>{editingProduct ? "Edit Product" : "Create New Product"}</DialogTitle>
-                        <DialogDescription>
+                    </SheetTrigger>
+                    <SheetContent className="overflow-y-auto">
+                      <SheetHeader>
+                        <SheetTitle>{editingProduct ? "Edit Product" : "Create New Product"}</SheetTitle>
+                        <SheetDescription>
                           Fill in the product details below
-                        </DialogDescription>
-                      </DialogHeader>
-                      <form onSubmit={handleProductSubmit} className="space-y-4">
+                        </SheetDescription>
+                      </SheetHeader>
+                      <form onSubmit={handleProductSubmit} className="space-y-4 mt-4">
                         <div className="space-y-2">
                           <Label htmlFor="product-name">Product Name</Label>
                           <Input
@@ -762,14 +762,14 @@ export default function AdminPage() {
                           />
                         </div>
 
-                        <DialogFooter>
+                        <SheetFooter>
                           <Button type="submit">
                             {editingProduct ? "Update Product" : "Create Product"}
                           </Button>
-                        </DialogFooter>
+                        </SheetFooter>
                       </form>
-                    </DialogContent>
-                  </Dialog>
+                    </SheetContent>
+                  </Sheet>
                 </div>
               </div>
 
@@ -832,21 +832,21 @@ export default function AdminPage() {
                   <h2 className="text-2xl font-bold">License Management</h2>
                   <p className="text-muted-foreground">Create and manage user licenses</p>
                 </div>
-                <Dialog open={licenseDialogOpen} onOpenChange={setLicenseDialogOpen}>
-                  <DialogTrigger asChild>
+                <Sheet open={licenseDialogOpen} onOpenChange={setLicenseDialogOpen}>
+                  <SheetTrigger asChild>
                     <Button onClick={() => openLicenseDialog()}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create License
                     </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>{editingLicense ? "Edit License" : "Create New License"}</DialogTitle>
-                      <DialogDescription>
+                  </SheetTrigger>
+                  <SheetContent className="overflow-y-auto">
+                    <SheetHeader>
+                      <SheetTitle>{editingLicense ? "Edit License" : "Create New License"}</SheetTitle>
+                      <SheetDescription>
                         Manual license activation after payment verification
-                      </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleLicenseSubmit} className="space-y-4">
+                      </SheetDescription>
+                    </SheetHeader>
+                    <form onSubmit={handleLicenseSubmit} className="space-y-4 mt-4">
                       <div className="space-y-2">
                         <Label htmlFor="email">User Email</Label>
                         <Input
@@ -905,14 +905,14 @@ export default function AdminPage() {
                           placeholder="Auto-generated if empty"
                         />
                       </div>
-                      <DialogFooter>
+                      <SheetFooter>
                         <Button type="submit">
                           {editingLicense ? "Update License" : "Create License"}
                         </Button>
-                      </DialogFooter>
+                      </SheetFooter>
                     </form>
-                  </DialogContent>
-                </Dialog>
+                  </SheetContent>
+                </Sheet>
               </div>
 
               <Card>
@@ -1102,21 +1102,21 @@ export default function AdminPage() {
                   <h2 className="text-2xl font-bold">Tools Management</h2>
                   <p className="text-muted-foreground">Manage individual tools and their configurations</p>
                 </div>
-                <Dialog open={toolDialogOpen} onOpenChange={setToolDialogOpen}>
-                  <DialogTrigger asChild>
+                <Sheet open={toolDialogOpen} onOpenChange={setToolDialogOpen}>
+                  <SheetTrigger asChild>
                     <Button onClick={() => openToolDialog()}>
                       <Plus className="mr-2 h-4 w-4" />
                       Add Tool
                     </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                      <DialogTitle>{editingTool ? "Edit Tool" : "Create New Tool"}</DialogTitle>
-                      <DialogDescription>
+                  </SheetTrigger>
+                  <SheetContent className="overflow-y-auto">
+                    <SheetHeader>
+                      <SheetTitle>{editingTool ? "Edit Tool" : "Create New Tool"}</SheetTitle>
+                      <SheetDescription>
                         Define tool properties and access settings
-                      </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleToolSubmit} className="space-y-4">
+                      </SheetDescription>
+                    </SheetHeader>
+                    <form onSubmit={handleToolSubmit} className="space-y-4 mt-4">
                       <div className="space-y-2">
                         <Label htmlFor="tool-name">Tool Name</Label>
                         <Input
@@ -1285,14 +1285,14 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      <DialogFooter>
+                      <SheetFooter>
                         <Button type="submit">
                           {editingTool ? "Update Tool" : "Create Tool"}
                         </Button>
-                      </DialogFooter>
+                      </SheetFooter>
                     </form>
-                  </DialogContent>
-                </Dialog>
+                  </SheetContent>
+                </Sheet>
               </div>
 
               <Card>
@@ -1386,21 +1386,21 @@ export default function AdminPage() {
                   <h2 className="text-2xl font-bold">Categories Management</h2>
                   <p className="text-muted-foreground">Manage custom categories for tools</p>
                 </div>
-                <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
-                  <DialogTrigger asChild>
+                <Sheet open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+                  <SheetTrigger asChild>
                     <Button onClick={() => openCategoryDialog()}>
                       <Plus className="mr-2 h-4 w-4" />
                       Add Category
                     </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>{editingCategory ? "Edit Category" : "Create New Category"}</DialogTitle>
-                      <DialogDescription>
+                  </SheetTrigger>
+                  <SheetContent className="overflow-y-auto">
+                    <SheetHeader>
+                      <SheetTitle>{editingCategory ? "Edit Category" : "Create New Category"}</SheetTitle>
+                      <SheetDescription>
                         Categories are used to group tools and control access
-                      </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleCategorySubmit} className="space-y-4">
+                      </SheetDescription>
+                    </SheetHeader>
+                    <form onSubmit={handleCategorySubmit} className="space-y-4 mt-4">
                       <div className="space-y-2">
                         <Label htmlFor="cat-name">Name</Label>
                         <Input
@@ -1451,14 +1451,14 @@ export default function AdminPage() {
                           <Label htmlFor="cat-active" className="cursor-pointer">Active</Label>
                         </div>
                       </div>
-                      <DialogFooter>
+                      <SheetFooter>
                         <Button type="submit">
                           {editingCategory ? "Update Category" : "Create Category"}
                         </Button>
-                      </DialogFooter>
+                      </SheetFooter>
                     </form>
-                  </DialogContent>
-                </Dialog>
+                  </SheetContent>
+                </Sheet>
               </div>
 
               <Card>
@@ -1509,21 +1509,21 @@ export default function AdminPage() {
                   <h2 className="text-2xl font-bold">Admin Users Management</h2>
                   <p className="text-muted-foreground">Grant or revoke admin access to users</p>
                 </div>
-                <Dialog open={adminDialogOpen} onOpenChange={setAdminDialogOpen}>
-                  <DialogTrigger asChild>
+                <Sheet open={adminDialogOpen} onOpenChange={setAdminDialogOpen}>
+                  <SheetTrigger asChild>
                     <Button>
                       <Plus className="mr-2 h-4 w-4" />
                       Add Admin
                     </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Add Admin User</DialogTitle>
-                      <DialogDescription>
+                  </SheetTrigger>
+                  <SheetContent className="overflow-y-auto">
+                    <SheetHeader>
+                      <SheetTitle>Add Admin User</SheetTitle>
+                      <SheetDescription>
                         Grant admin access to a user by their email address
-                      </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleAddAdmin} className="space-y-4">
+                      </SheetDescription>
+                    </SheetHeader>
+                    <form onSubmit={handleAddAdmin} className="space-y-4 mt-4">
                       <div className="space-y-2">
                         <Label htmlFor="admin-email">Email Address</Label>
                         <Input
@@ -1538,12 +1538,12 @@ export default function AdminPage() {
                           The user must already have an account to access the admin area
                         </p>
                       </div>
-                      <DialogFooter>
+                      <SheetFooter>
                         <Button type="submit">Add Admin</Button>
-                      </DialogFooter>
+                      </SheetFooter>
                     </form>
-                  </DialogContent>
-                </Dialog>
+                  </SheetContent>
+                </Sheet>
               </div>
 
               <Card>

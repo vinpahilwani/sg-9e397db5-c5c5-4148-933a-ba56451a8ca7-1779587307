@@ -13,7 +13,7 @@ import { Trash2, ShoppingCart, ArrowRight } from "lucide-react";
 export default function CartPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { items, removeFromCart, subtotal, gstAmount, totalAmount, itemCount } = useCart();
+  const { items, removeFromCart, subtotal, cgstAmount, sgstAmount, igstAmount, totalAmount, itemCount, isGujarat } = useCart();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -94,10 +94,23 @@ export default function CartPage() {
                     <span>Subtotal</span>
                     <span>₹{subtotal.toLocaleString("en-IN")}</span>
                   </div>
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>GST (18%)</span>
-                    <span>₹{gstAmount.toLocaleString("en-IN")}</span>
-                  </div>
+                  {isGujarat ? (
+                    <>
+                      <div className="flex items-center justify-between text-muted-foreground">
+                        <span>CGST (9%)</span>
+                        <span>₹{cgstAmount.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-muted-foreground">
+                        <span>SGST (9%)</span>
+                        <span>₹{sgstAmount.toLocaleString("en-IN")}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex items-center justify-between text-muted-foreground">
+                      <span>IGST (18%)</span>
+                      <span>₹{igstAmount.toLocaleString("en-IN")}</span>
+                    </div>
+                  )}
                   <div className="border-t pt-3 flex items-center justify-between">
                     <div>
                       <h3 className="text-lg font-semibold">Total Amount</h3>
