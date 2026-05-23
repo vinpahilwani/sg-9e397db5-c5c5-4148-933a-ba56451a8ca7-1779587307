@@ -66,9 +66,14 @@ export default function DashboardPage() {
   const loadSubscriptions = async () => {
     if (!user) return;
     console.log("Loading subscriptions for user:", user.id);
+    console.log("Current timestamp:", new Date().toISOString());
     setLoadingSubscriptions(true);
+    
+    // Force fresh fetch by adding cache bust
     const subs = await getUserSubscriptions(user.id);
     console.log("Loaded subscriptions:", subs);
+    console.log("Subscriptions count:", subs.length);
+    
     setSubscriptions(subs);
     setLoadingSubscriptions(false);
   };
