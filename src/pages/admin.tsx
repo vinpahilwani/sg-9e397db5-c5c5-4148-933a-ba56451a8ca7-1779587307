@@ -842,7 +842,7 @@ export default function AdminPage() {
                                 <span className="text-sm text-muted-foreground">None</span>
                               )}
                             </TableCell>
-                            <TableCell>{u.total_licenses}</TableCell>
+                            <TableCell>{u.licenses?.length || 0}</TableCell>
                             <TableCell>
                               {u.has_active_license ? (
                                 <Badge variant="secondary">Active</Badge>
@@ -1031,16 +1031,16 @@ export default function AdminPage() {
                         licenses.map((license) => (
                           <TableRow key={license.id}>
                             <TableCell><code className="text-xs">{license.license_key}</code></TableCell>
-                            <TableCell>{license.user_email || 'Unassigned'}</TableCell>
+                            <TableCell>{license.email || 'Unassigned'}</TableCell>
                             <TableCell>
-                              <Badge variant="outline">{license.allowed_tools?.toUpperCase() || 'N/A'}</Badge>
+                              <Badge variant="outline">{license.tools?.toUpperCase() || 'N/A'}</Badge>
                             </TableCell>
                             <TableCell>
-                              {license.valid_until ? new Date(license.valid_until).toLocaleDateString() : 'N/A'}
+                              {license.valid_till ? new Date(license.valid_till).toLocaleDateString() : 'N/A'}
                             </TableCell>
                             <TableCell>
-                              {license.status === 'active' && <Badge variant="secondary">Active</Badge>}
-                              {license.status === 'expired' && <Badge variant="outline">Expired</Badge>}
+                              {license.status === 'active' && new Date(license.valid_till) > new Date() && <Badge variant="secondary">Active</Badge>}
+                              {license.status === 'active' && new Date(license.valid_till) <= new Date() && <Badge variant="outline">Expired</Badge>}
                               {license.status === 'revoked' && <Badge variant="destructive">Revoked</Badge>}
                             </TableCell>
                             <TableCell>
@@ -1097,7 +1097,7 @@ export default function AdminPage() {
                         categories.map((cat) => (
                           <TableRow key={cat.id}>
                             <TableCell className="font-medium">{cat.name}</TableCell>
-                            <TableCell><code className="text-xs">{cat.code}</code></TableCell>
+                            <TableCell><code className="text-xs">{cat.slug}</code></TableCell>
                             <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
                               {cat.description || 'No description'}
                             </TableCell>
@@ -1155,7 +1155,7 @@ export default function AdminPage() {
                         </TableRow>
                       ) : (
                         adminUsers.map((admin) => (
-                          <TableRow key={admin.id}>
+                          <TableRow key={admin.user_id}>
                             <TableCell><code className="text-xs">{admin.user_id}</code></TableCell>
                             <TableCell className="font-medium">
                               {users.find(u => u.id === admin.user_id)?.email || 'Unknown'}
@@ -1305,7 +1305,7 @@ export default function AdminPage() {
                   <Label>Category *</Label>
                   <Select
                     value={productForm.category || ""}
-                    onValueChange={(value) => setProductForm({ ...productForm, category: value })}
+                    onValueChange={(value) => setProductForm({ ...productForm, category: value as any })}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select category" />
@@ -1474,16 +1474,16 @@ export default function AdminPage() {
                   <Label>User Email</Label>
                   <Input
                     type="email"
-                    value={licenseForm.user_email || ""}
-                    onChange={(e) => setLicenseForm({ ...licenseForm, user_email: e.target.value })}
+                    value={licenseForm.email || ""}
+                    onChange={(e) => setLicenseForm({ ...licenseForm, email: e.target.value })}
                     placeholder="user@example.com"
                   />
                 </div>
                 <div>
                   <Label>Allowed Tools *</Label>
                   <Select
-                    value={licenseForm.allowed_tools || ""}
-                    onValueChange={(value) => setLicenseForm({ ...licenseForm, allowed_tools: value })}
+                    value={licenseForm.tools || ""}
+                    onValueChange={(value) => setLicenseForm({ ...licenseForm, tools: value })}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select category" />
@@ -1501,8 +1501,8 @@ export default function AdminPage() {
                   <Label>Valid Until *</Label>
                   <Input
                     type="date"
-                    value={licenseForm.valid_until || ""}
-                    onChange={(e) => setLicenseForm({ ...licenseForm, valid_until: e.target.value })}
+                    value={licenseForm.valid_till || ""}
+                    onChange={(e) => setLicenseForm({ ...licenseForm, valid_till: e.target.value })}
                     required
                   />
                 </div>
@@ -1510,7 +1510,7 @@ export default function AdminPage() {
                   <Label>Status *</Label>
                   <Select
                     value={licenseForm.status || "active"}
-                    onValueChange={(value) => setLicenseForm({ ...licenseForm, status: value })}
+                    onValueChange={(value) => setLicenseForm({ ...licenseForm, status: value as "active" | "revoked" })}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -1545,10 +1545,10 @@ export default function AdminPage() {
                   />
                 </div>
                 <div>
-                  <Label>Category Code *</Label>
+                  <Label>Category Slug *</Label>
                   <Input
-                    value={categoryForm.code || ""}
-                    onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value })}
+                    value={categoryForm.slug || ""}
+                    onChange={(e) => setCategoryForm({ ...categoryForm, slug: e.target.value })}
                     placeholder="ca, hospital, hotel, nri"
                     required
                   />

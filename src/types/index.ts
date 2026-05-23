@@ -30,7 +30,7 @@ export interface Product {
 }
 
 export interface AdminUser {
-  email: string;
+  user_id: string;
   created_at: string;
 }
 
