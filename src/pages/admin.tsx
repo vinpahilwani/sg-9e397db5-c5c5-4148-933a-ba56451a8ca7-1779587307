@@ -1010,7 +1010,12 @@ export default function AdminPage() {
                             <TableCell className="font-medium">
                               <div>
                                 <p>{userWithLicenses.email}</p>
-                                <p className="text-xs text-muted-foreground">
+                                {userWithLicenses.mobile_number && (
+                                  <p className="text-sm text-muted-foreground mt-1">
+                                    📱 {userWithLicenses.mobile_number}
+                                  </p>
+                                )}
+                                <p className="text-xs text-muted-foreground mt-1">
                                   Joined {new Date(userWithLicenses.created_at).toLocaleDateString()}
                                 </p>
                               </div>
