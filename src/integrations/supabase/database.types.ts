@@ -386,6 +386,7 @@ export type Database = {
           status: string
           transaction_id: string
           updated_at: string | null
+          user_email: string | null
           user_gst_number: string | null
           user_id: string
         }
@@ -402,6 +403,7 @@ export type Database = {
           status?: string
           transaction_id: string
           updated_at?: string | null
+          user_email?: string | null
           user_gst_number?: string | null
           user_id: string
         }
@@ -418,6 +420,7 @@ export type Database = {
           status?: string
           transaction_id?: string
           updated_at?: string | null
+          user_email?: string | null
           user_gst_number?: string | null
           user_id?: string
         }
