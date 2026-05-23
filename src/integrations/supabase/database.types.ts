@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -57,6 +57,42 @@ export type Database = {
           status?: string
           tools?: string
           valid_till?: string
+        }
+        Relationships: []
+      }
+      organization_settings: {
+        Row: {
+          business_name: string
+          created_at: string | null
+          id: string
+          payment_instructions: string | null
+          qr_code_url: string | null
+          support_email: string | null
+          updated_at: string | null
+          upi_id: string | null
+          whatsapp_number: string | null
+        }
+        Insert: {
+          business_name?: string
+          created_at?: string | null
+          id?: string
+          payment_instructions?: string | null
+          qr_code_url?: string | null
+          support_email?: string | null
+          updated_at?: string | null
+          upi_id?: string | null
+          whatsapp_number?: string | null
+        }
+        Update: {
+          business_name?: string
+          created_at?: string | null
+          id?: string
+          payment_instructions?: string | null
+          qr_code_url?: string | null
+          support_email?: string | null
+          updated_at?: string | null
+          upi_id?: string | null
+          whatsapp_number?: string | null
         }
         Relationships: []
       }
