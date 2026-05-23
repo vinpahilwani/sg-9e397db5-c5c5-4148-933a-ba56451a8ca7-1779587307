@@ -2,18 +2,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
-import { Home, User } from "lucide-react";
+import { Home, User, Shield } from "lucide-react";
 
 export function Navigation() {
   const { user, signOut, isAdmin } = useAuth();
   const router = useRouter();
-  const [adminStatus, setAdminStatus] = useState(false);
-
-  useEffect(() => {
-    console.log("Navigation: isAdmin changed to:", isAdmin);
-    setAdminStatus(isAdmin);
-  }, [isAdmin]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -50,10 +45,20 @@ export function Navigation() {
                     Profile
                   </Button>
                 </Link>
-                {adminStatus && (
+                {isAdmin && (
                   <Link href="/admin">
-                    <Button variant="outline">Admin</Button>
+                    <Button variant="default" className="bg-primary">
+                      <Shield className="mr-2 h-4 w-4" />
+                      Admin
+                    </Button>
                   </Link>
+                )}
+                {user && (
+                  <div className="flex items-center gap-2">
+                    <Badge variant={isAdmin ? "default" : "secondary"} className="text-xs">
+                      {isAdmin ? "ADMIN" : "USER"}
+                    </Badge>
+                  </div>
                 )}
                 <Button variant="ghost" onClick={handleSignOut}>
                   Sign Out

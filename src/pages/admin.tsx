@@ -53,6 +53,7 @@ import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userS
 import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } from "@/services/settingsService";
 import { getAllCategories, createCategory, updateCategory, deleteCategory, getToolCategories, setToolCategories, type Category } from "@/services/categoryService";
 import { getAllTransactions, approveTransaction, rejectTransaction } from "@/services/transactionService";
+import { AdminGuard } from "@/components/AdminGuard";
 
 export default function AdminPage() {
   const { user, loading: authLoading, signOut, isAdmin } = useAuth();
@@ -103,18 +104,6 @@ export default function AdminPage() {
     activeSubscriptions: subscriptions.filter(s => s.is_active && new Date(s.valid_till) >= new Date()).length,
     adminUsers: adminUsers.length,
   }), [users, tools, transactions, subscriptions, adminUsers]);
-
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login");
-    }
-  }, [user, authLoading, router]);
-
-  useEffect(() => {
-    if (user && isAdmin) {
-      loadData();
-    }
-  }, [user, isAdmin]);
 
   const loadData = async () => {
     setLoadingData(true);
