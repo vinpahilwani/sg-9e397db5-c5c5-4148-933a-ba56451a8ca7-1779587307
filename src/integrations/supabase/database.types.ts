@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -95,6 +95,7 @@ export type Database = {
           business_name: string
           created_at: string | null
           id: string
+          organization_gst_number: string | null
           payment_instructions: string | null
           qr_code_url: string | null
           support_email: string | null
@@ -106,6 +107,7 @@ export type Database = {
           business_name?: string
           created_at?: string | null
           id?: string
+          organization_gst_number?: string | null
           payment_instructions?: string | null
           qr_code_url?: string | null
           support_email?: string | null
@@ -117,6 +119,7 @@ export type Database = {
           business_name?: string
           created_at?: string | null
           id?: string
+          organization_gst_number?: string | null
           payment_instructions?: string | null
           qr_code_url?: string | null
           support_email?: string | null
@@ -174,6 +177,7 @@ export type Database = {
           created_at: string | null
           email: string | null
           full_name: string | null
+          gst_number: string | null
           id: string
           updated_at: string | null
         }
@@ -182,6 +186,7 @@ export type Database = {
           created_at?: string | null
           email?: string | null
           full_name?: string | null
+          gst_number?: string | null
           id: string
           updated_at?: string | null
         }
@@ -190,6 +195,7 @@ export type Database = {
           created_at?: string | null
           email?: string | null
           full_name?: string | null
+          gst_number?: string | null
           id?: string
           updated_at?: string | null
         }
