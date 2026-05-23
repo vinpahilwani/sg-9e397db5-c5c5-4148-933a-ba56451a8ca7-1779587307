@@ -1,13 +1,18 @@
-import { memo } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Home, User } from "lucide-react";
 
-export const Navigation = memo(function Navigation() {
+export function Navigation() {
   const { user, signOut, isAdmin } = useAuth();
   const router = useRouter();
+  const [adminStatus, setAdminStatus] = useState(false);
+
+  useEffect(() => {
+    setAdminStatus(isAdmin);
+  }, [isAdmin]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -44,7 +49,7 @@ export const Navigation = memo(function Navigation() {
                     Profile
                   </Button>
                 </Link>
-                {isAdmin && (
+                {adminStatus && (
                   <Link href="/admin">
                     <Button variant="outline">Admin</Button>
                   </Link>
@@ -65,4 +70,4 @@ export const Navigation = memo(function Navigation() {
       </div>
     </nav>
   );
-});
+}
