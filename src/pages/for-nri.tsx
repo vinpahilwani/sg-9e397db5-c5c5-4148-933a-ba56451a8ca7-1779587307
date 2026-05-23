@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { getPublicToolsByCategory, type PublicTool } from "@/services/publicToolsService";
-import { Plane, ArrowRight, ShoppingCart } from "lucide-react";
+import { Plane, ShoppingCart } from "lucide-react";
 
 export default function ForNRIPage() {
   const router = useRouter();
@@ -56,7 +56,7 @@ export default function ForNRIPage() {
     <>
       <SEO 
         title="For NRIs - PGRT Tools Portal"
-        description="Tax and compliance tools for Non-Resident Indians. ITR filing, NRI taxation, and more."
+        description="Professional NRI taxation and ITR filing tools for Non-Resident Indians."
       />
       <Navigation />
       <div className="min-h-screen bg-background">
@@ -69,7 +69,7 @@ export default function ForNRIPage() {
                 </div>
                 <div>
                   <h1 className="text-4xl font-bold">Tools for NRIs</h1>
-                  <p className="text-muted-foreground">Indian tax compliance tools for Non-Resident Indians</p>
+                  <p className="text-muted-foreground">NRI taxation and ITR filing tools for Non-Resident Indians</p>
                 </div>
               </div>
             </div>

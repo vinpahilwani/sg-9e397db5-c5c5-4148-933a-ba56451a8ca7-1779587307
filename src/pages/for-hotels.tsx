@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { getPublicToolsByCategory, type PublicTool } from "@/services/publicToolsService";
-import { Building2, ArrowRight, ShoppingCart } from "lucide-react";
+import { Building2, ShoppingCart } from "lucide-react";
 
 export default function ForHotelsPage() {
   const router = useRouter();
@@ -56,7 +56,7 @@ export default function ForHotelsPage() {
     <>
       <SEO 
         title="For Hotels - PGRT Tools Portal"
-        description="Hospitality management tools for hotels and resorts. Billing, GST compliance, and more."
+        description="Professional hospitality billing and GST compliance tools for hotels and resorts."
       />
       <Navigation />
       <div className="min-h-screen bg-background">
@@ -69,7 +69,7 @@ export default function ForHotelsPage() {
                 </div>
                 <div>
                   <h1 className="text-4xl font-bold">Tools for Hotels</h1>
-                  <p className="text-muted-foreground">Hospitality management and billing tools</p>
+                  <p className="text-muted-foreground">Hospitality billing and GST compliance tools</p>
                 </div>
               </div>
             </div>

@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { getPublicToolsByCategory, type PublicTool } from "@/services/publicToolsService";
-import { FileText, ArrowRight, ShoppingCart } from "lucide-react";
+import { FileText, ShoppingCart } from "lucide-react";
 
 export default function ForHospitalsPage() {
   const router = useRouter();
@@ -56,7 +56,7 @@ export default function ForHospitalsPage() {
     <>
       <SEO 
         title="For Hospitals - PGRT Tools Portal"
-        description="Healthcare compliance and management tools for hospitals and medical facilities."
+        description="Professional medical billing and compliance tools for hospitals and healthcare providers."
       />
       <Navigation />
       <div className="min-h-screen bg-background">
@@ -69,7 +69,7 @@ export default function ForHospitalsPage() {
                 </div>
                 <div>
                   <h1 className="text-4xl font-bold">Tools for Hospitals</h1>
-                  <p className="text-muted-foreground">Healthcare management and compliance tools</p>
+                  <p className="text-muted-foreground">Medical billing and compliance tools for healthcare providers</p>
                 </div>
               </div>
             </div>
