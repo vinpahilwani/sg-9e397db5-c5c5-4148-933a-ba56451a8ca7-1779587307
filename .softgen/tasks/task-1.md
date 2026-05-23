@@ -13,12 +13,12 @@ position: 1
 Set up design system (colors, fonts, tokens) and Supabase integration for auth and database. Establish foundational project structure with context providers and type definitions.
 
 ## Checklist
-- [ ] Configure globals.css with warm color palette (terracotta, teal, sand, cream)
-- [ ] Add Urbanist + Lora fonts to tailwind.config.ts
-- [ ] Create Supabase client singleton
-- [ ] Create AuthContext for user session management
-- [ ] Define TypeScript types for User, License, AllowedTool
-- [ ] Create useAuth hook for auth operations
+- [x] Configure globals.css with warm color palette (terracotta, teal, sand, cream)
+- [x] Add Urbanist + Lora fonts to tailwind.config.ts
+- [x] Create Supabase client singleton
+- [x] Create AuthContext for user session management
+- [x] Define TypeScript types for User, License, AllowedTool
+- [x] Create useAuth hook for auth operations
 
 ## Acceptance
 - Design tokens accessible via Tailwind classes (bg-primary, text-secondary)
