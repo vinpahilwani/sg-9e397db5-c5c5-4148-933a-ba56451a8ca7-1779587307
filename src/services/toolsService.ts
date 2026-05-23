@@ -23,14 +23,12 @@ export async function getAllTools(): Promise<Tool[]> {
   const { data, error } = await supabase
     .from("tools")
     .select("*")
-    .order("category", { ascending: true })
-    .order("display_order", { ascending: true });
+    .order("name");
 
   if (error) {
-    console.error("Error fetching tools:", error);
+    console.error("Error loading tools:", error);
     return [];
   }
-
   return data || [];
 }
 
@@ -123,6 +121,21 @@ export async function deleteTool(id: string): Promise<boolean> {
     console.error("Error deleting tool:", error);
     return false;
   }
+}
+
+export async function getActiveFreeTools(): Promise<Tool[]> {
+  const { data, error } = await supabase
+    .from("tools")
+    .select("*")
+    .eq("is_active", true)
+    .eq("is_free", true)
+    .order("name");
+
+  if (error) {
+    console.error("Error loading free tools:", error);
+    return [];
+  }
+  return data || [];
 }
 
 export async function uploadToolHTML(file: File, toolCode: string): Promise<string | null> {

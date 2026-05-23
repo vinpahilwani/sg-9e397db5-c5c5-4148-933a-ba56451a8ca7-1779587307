@@ -1,40 +1,29 @@
 import { supabase } from "@/lib/supabase";
-import type { License, AllowedTool } from "@/types";
 
-/**
- * Fetches active licenses for a user and builds allowed_tools array
- */
-export async function getUserAllowedTools(userEmail: string): Promise<AllowedTool[]> {
-  const { data: licenses, error } = await supabase
-    .from("licenses")
-    .select("*")
-    .eq("email", userEmail)
-    .eq("status", "active")
+export async function getUserAllowedTools(email: string): Promise<string[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const { data } = await supabase
+    .from("subscriptions")
+    .select("tool_id, tools!inner(code)")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
     .gte("valid_till", new Date().toISOString());
 
-  if (error) {
-    console.error("Error fetching licenses:", error);
-    return [];
-  }
+  if (!data) return [];
 
-  if (!licenses || licenses.length === 0) {
-    return [];
-  }
-
-  // Build union of all tool codes from active licenses
-  const toolSet = new Set<AllowedTool>();
-  
-  licenses.forEach((license: License) => {
-    const toolCodes = license.tools.split(",").map(t => t.trim()) as AllowedTool[];
-    toolCodes.forEach(code => toolSet.add(code));
-  });
-
-  return Array.from(toolSet);
+  return [...new Set(data.map((sub: any) => sub.tools?.code).filter(Boolean))];
 }
 
-/**
- * Checks if user has access to a specific tool
- */
-export function hasToolAccess(allowedTools: AllowedTool[], requiredTool: AllowedTool): boolean {
-  return allowedTools.includes(requiredTool);
+export async function validateLicenseKey(licenseKey: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("licenses")
+    .select("id")
+    .eq("license_key", licenseKey)
+    .eq("status", "active")
+    .gte("valid_till", new Date().toISOString())
+    .maybeSingle();
+
+  return !!data;
 }
