@@ -1,6 +1,6 @@
 ---
 title: Dashboard with tool access control
-status: todo
+status: done
 priority: high
 type: feature
 tags: [dashboard, access-control]

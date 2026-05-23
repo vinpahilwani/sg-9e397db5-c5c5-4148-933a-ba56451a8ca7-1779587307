@@ -1,9 +1,9 @@
 ---
 title: Login page with license validation
-status: todo
+status: done
 priority: high
 type: feature
-tags: [auth, login, license]
+tags: [auth, validation]
 created_by: agent
 created_at: 2026-05-23T07:57:45Z
 position: 2
