@@ -33,16 +33,22 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
+    console.log("🔐 Login attempt started", { email, isLogin });
+
     try {
       if (isLogin) {
-        await signIn(email, password);
+        console.log("🔐 Calling signIn...");
+        const result = await signIn(email, password);
+        console.log("✅ Login successful", result);
         toast({
           title: "Success",
           description: "Logged in successfully",
         });
         router.push("/dashboard");
       } else {
-        await signUp(email, password);
+        console.log("🔐 Calling signUp...");
+        const result = await signUp(email, password);
+        console.log("✅ Signup successful", result);
         toast({
           title: "Account Created",
           description: "Please check your email to verify your account",
@@ -50,6 +56,14 @@ export default function LoginPage() {
         setIsLogin(true);
       }
     } catch (err: any) {
+      console.error("❌ Auth error:", err);
+      console.error("Error details:", {
+        message: err.message,
+        status: err.status,
+        code: err.code,
+        details: err
+      });
+      
       const errorMsg = err.message || "An error occurred";
       setError(errorMsg);
       toast({
@@ -59,6 +73,7 @@ export default function LoginPage() {
       });
     } finally {
       setLoading(false);
+      console.log("🔐 Login attempt finished");
     }
   };
 

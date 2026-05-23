@@ -169,15 +169,17 @@ export default function AdminPage() {
   };
 
   const loadAllProfiles = async () => {
+    console.log("📋 Loading all profiles...");
     const { data, error } = await supabase
       .from("profiles")
       .select("id, email")
       .order("created_at", { ascending: false });
     
     if (error) {
-      console.error("Error loading profiles:", error);
+      console.error("❌ Error loading profiles:", error);
       return [];
     }
+    console.log("✅ Loaded profiles:", data?.length || 0);
     return data || [];
   };
 
@@ -226,15 +228,17 @@ export default function AdminPage() {
   };
 
   const loadAdminUsers = async (): Promise<AdminUser[]> => {
+    console.log("👑 Loading admin users...");
     const { data, error } = await supabase
       .from("admin_users")
       .select("*")
       .order("created_at", { ascending: false });
     
     if (error) {
-      console.error("Error loading admin users:", error);
+      console.error("❌ Error loading admin users:", error);
       return [];
     }
+    console.log("✅ Loaded admin users:", data?.length || 0);
     return data || [];
   };
 
@@ -775,7 +779,15 @@ export default function AdminPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>All Subscriptions</CardTitle>
-                  <CardDescription>View active and expired subscriptions</CardDescription>
+                  <CardDescription>
+                    View active and expired subscriptions
+                    <br/>
+                    <span className="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1 block">
+                      ⚠️ Note: Subscriptions and Licenses may overlap. Subscriptions are created from approved transactions 
+                      and represent yearly tool access. Licenses are the original manual system. Consider migrating to 
+                      a single system or clarifying their distinct roles.
+                    </span>
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Table>
@@ -1188,20 +1200,27 @@ export default function AdminPage() {
                           </TableCell>
                         </TableRow>
                       ) : (
-                        adminUsers.map((admin) => (
-                          <TableRow key={admin.user_id}>
-                            <TableCell><code className="text-xs">{admin.user_id}</code></TableCell>
-                            <TableCell className="font-medium">
-                              {profiles.find(p => p.id === admin.user_id)?.email || 'Unknown'}
-                            </TableCell>
-                            <TableCell>{new Date(admin.created_at).toLocaleDateString()}</TableCell>
-                            <TableCell>
-                              <Button variant="ghost" size="sm" onClick={() => handleDeleteAdmin(admin.user_id)}>
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))
+                        adminUsers.map((admin) => {
+                          const profile = profiles.find(p => p.id === admin.user_id);
+                          const email = profile?.email || 'Unknown';
+                          
+                          if (email === 'Unknown') {
+                            console.warn("⚠️ No profile found for admin user:", admin.user_id, "Available profiles:", profiles.length);
+                          }
+                          
+                          return (
+                            <TableRow key={admin.user_id}>
+                              <TableCell><code className="text-xs">{admin.user_id}</code></TableCell>
+                              <TableCell className="font-medium">{email}</TableCell>
+                              <TableCell>{new Date(admin.created_at).toLocaleDateString()}</TableCell>
+                              <TableCell>
+                                <Button variant="ghost" size="sm" onClick={() => handleDeleteAdmin(admin.user_id)}>
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
                       )}
                     </TableBody>
                   </Table>
