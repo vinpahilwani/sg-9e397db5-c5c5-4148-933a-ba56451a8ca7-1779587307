@@ -1,19 +1,30 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/router";
+import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { SEO } from "@/components/SEO";
+import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Plus, Pencil, Trash2, AlertCircle, CheckCircle, LogOut, Shield } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Loader2, 
+  Users, 
+  Package, 
+  DollarSign, 
+  Activity,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Search,
+  Download,
+  RefreshCcw
+} from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { useToast } from "@/hooks/use-toast";
 import type { Product, License, AdminUser } from "@/types";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
 import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
@@ -22,11 +33,9 @@ import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userS
 import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } from "@/services/settingsService";
 import { getAllCategories, createCategory, updateCategory, deleteCategory, getToolCategories, setToolCategories, type Category } from "@/services/categoryService";
 import { getAllTransactions, approveTransaction, rejectTransaction } from "@/services/transactionService";
-import { supabase } from "@/lib/supabase";
-import { useToast } from "@/hooks/use-toast";
 
 export default function AdminPage() {
-  const { user, loading, signOut, isAdmin } = useAuth();
+  const { user, loading: authLoading, signOut, isAdmin } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   
@@ -77,10 +86,10 @@ export default function AdminPage() {
   }), [users, tools, transactions, subscriptions]);
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!authLoading && !user) {
       router.push("/login");
     }
-  }, [user, loading, router]);
+  }, [user, authLoading, router]);
 
   useEffect(() => {
     if (user && isAdmin) {
@@ -349,11 +358,16 @@ export default function AdminPage() {
     setUploadingQR(false);
   };
 
-  if (loading || loadingData) {
+  if (authLoading || loadingData) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <>
+        <SEO title="Admin Dashboard - PGRT Tools Portal" />
+        <Navigation />
+        <div className="min-h-screen flex flex-col items-center justify-center">
+          <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+          <p className="text-muted-foreground">Loading admin dashboard...</p>
+        </div>
+      </>
     );
   }
 
