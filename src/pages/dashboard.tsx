@@ -93,7 +93,16 @@ export default function DashboardPage() {
         .gte("valid_till", new Date().toISOString())
         .order("valid_from", { ascending: false });
 
-      if (subsError) throw subsError;
+      if (subsError) {
+        console.error("Subscriptions query error:", subsError);
+        toast({
+          title: "Error Loading Tools",
+          description: subsError.message || "Failed to load your tools. Please try refreshing the page.",
+          variant: "destructive",
+        });
+        setSubscriptions([]);
+        return;
+      }
 
       // Map subscriptions for display
       const validSubs = (subs || []).map((sub: any) => {
@@ -114,10 +123,11 @@ export default function DashboardPage() {
     } catch (err: any) {
       console.error("Error loading subscriptions:", err);
       toast({
-        title: "Error",
-        description: "Failed to load your tools",
+        title: "Error Loading Tools",
+        description: err.message || "An unexpected error occurred. Please try again.",
         variant: "destructive",
       });
+      setSubscriptions([]);
     } finally {
       setLoadingSubscriptions(false);
     }
