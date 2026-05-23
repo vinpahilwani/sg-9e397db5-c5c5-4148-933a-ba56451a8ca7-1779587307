@@ -22,6 +22,7 @@ import { getAllTools, createTool, updateTool, deleteTool, uploadToolHTML, type T
 import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userService";
 import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } from "@/services/settingsService";
 import { getAllCategories, createCategory, updateCategory, deleteCategory, getToolCategories, setToolCategories, type Category } from "@/services/categoryService";
+import { getAllTransactions, approveTransaction, rejectTransaction } from "@/services/transactionService";
 import { supabase } from "@/lib/supabase";
 
 export default function AdminPage() {
@@ -34,8 +35,9 @@ export default function AdminPage() {
   const [users, setUsers] = useState<UserWithLicenses[]>([]);
   const [settings, setSettings] = useState<OrganizationSettings | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [transactions, setTransactions] = useState<any[]>([]);
   const [loadingData, setLoadingData] = useState(true);
-  const [activeTab, setActiveTab] = useState("products");
+  const [activeTab, setActiveTab] = useState("transactions");
   const [savingSettings, setSavingSettings] = useState(false);
   const [uploadingQR, setUploadingQR] = useState(false);
 
@@ -81,7 +83,7 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setLoadingData(true);
-    const [productsData, licensesData, toolsData, adminsData, usersData, settingsData, categoriesData] = await Promise.all([
+    const [productsData, licensesData, toolsData, adminsData, usersData, settingsData, categoriesData, transactionsData] = await Promise.all([
       getAllProducts(),
       getAllLicenses(),
       getAllTools(),
@@ -89,6 +91,7 @@ export default function AdminPage() {
       getAllUsersWithLicenses(),
       getSettings(),
       getAllCategories(),
+      getAllTransactions(),
     ]);
     setProducts(productsData);
     setLicenses(licensesData);
@@ -97,6 +100,7 @@ export default function AdminPage() {
     setUsers(usersData);
     setSettings(settingsData);
     setCategories(categoriesData);
+    setTransactions(transactionsData);
     setLoadingData(false);
   };
 
@@ -447,7 +451,8 @@ export default function AdminPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full max-w-6xl grid-cols-7 mb-8">
+            <TabsList className="grid w-full max-w-6xl grid-cols-8 mb-8">
+              <TabsTrigger value="transactions">Transactions</TabsTrigger>
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="licenses">Licenses</TabsTrigger>
               <TabsTrigger value="users">Users</TabsTrigger>
@@ -456,6 +461,165 @@ export default function AdminPage() {
               <TabsTrigger value="admins">Admins</TabsTrigger>
               <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
+
+            {/* Transactions Tab */}
+            <TabsContent value="transactions" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">Transaction Management</h2>
+                  <p className="text-muted-foreground">Review and approve user payment submissions</p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3 mb-6">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Pending Review</CardDescription>
+                    <CardTitle className="text-3xl">
+                      {transactions.filter(t => t.status === 'pending').length}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Approved</CardDescription>
+                    <CardTitle className="text-3xl text-secondary">
+                      {transactions.filter(t => t.status === 'approved').length}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Rejected</CardDescription>
+                    <CardTitle className="text-3xl text-destructive">
+                      {transactions.filter(t => t.status === 'rejected').length}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+              </div>
+
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead>Transaction ID</TableHead>
+                      <TableHead>Tools</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Payment Method</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {transactions.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                          No transactions yet
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      transactions.map((transaction) => (
+                        <TableRow key={transaction.id}>
+                          <TableCell className="font-medium">
+                            {transaction.user_email || 'Unknown'}
+                          </TableCell>
+                          <TableCell>
+                            <code className="text-xs">{transaction.transaction_id}</code>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {transaction.cart_items?.map((item: any, idx: number) => (
+                                <Badge key={idx} variant="outline" className="text-xs">
+                                  {item.tool_name}
+                                </Badge>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            ₹{transaction.amount?.toLocaleString('en-IN')}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">{transaction.payment_method}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            {transaction.status === 'pending' && (
+                              <Badge variant="outline" className="bg-yellow-500/10 text-yellow-700 dark:text-yellow-400">
+                                Pending
+                              </Badge>
+                            )}
+                            {transaction.status === 'approved' && (
+                              <Badge variant="secondary">
+                                <CheckCircle className="mr-1 h-3 w-3" />
+                                Approved
+                              </Badge>
+                            )}
+                            {transaction.status === 'rejected' && (
+                              <Badge variant="destructive">
+                                Rejected
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {new Date(transaction.created_at).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell>
+                            {transaction.status === 'pending' ? (
+                              <div className="flex gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  onClick={async () => {
+                                    if (confirm('Approve this transaction and activate subscriptions?')) {
+                                      const result = await approveTransaction(transaction.id);
+                                      if (result.success) {
+                                        alert('Transaction approved! User subscriptions activated.');
+                                        loadData();
+                                      } else {
+                                        alert('Error: ' + result.error);
+                                      }
+                                    }
+                                  }}
+                                >
+                                  <CheckCircle className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  onClick={async () => {
+                                    const reason = prompt('Reason for rejection (optional):');
+                                    if (reason !== null) {
+                                      const result = await rejectTransaction(transaction.id, reason || undefined);
+                                      if (result.success) {
+                                        alert('Transaction rejected.');
+                                        loadData();
+                                      } else {
+                                        alert('Error: ' + result.error);
+                                      }
+                                    }
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="text-xs text-muted-foreground">
+                                {transaction.reviewed_at && (
+                                  <span>
+                                    {new Date(transaction.reviewed_at).toLocaleDateString()}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </Card>
+            </TabsContent>
 
             {/* Products Tab */}
             <TabsContent value="products" className="space-y-4">
