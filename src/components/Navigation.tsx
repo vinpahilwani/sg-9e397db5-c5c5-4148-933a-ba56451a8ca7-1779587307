@@ -11,6 +11,7 @@ export function Navigation() {
   const [adminStatus, setAdminStatus] = useState(false);
 
   useEffect(() => {
+    console.log("Navigation: isAdmin changed to:", isAdmin);
     setAdminStatus(isAdmin);
   }, [isAdmin]);
 

@@ -58,7 +58,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .catch(err => console.error("Error loading tools:", err));
         
         checkIsAdmin(session.user.id)
-          .then(setIsAdmin)
+          .then(adminStatus => {
+            console.log("Admin status loaded:", adminStatus, "for user:", session.user.email);
+            setIsAdmin(adminStatus);
+          })
           .catch(err => console.error("Error checking admin:", err));
       }
       setLoading(false);
@@ -83,7 +86,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .catch(err => console.error("Error loading tools:", err));
         
         checkIsAdmin(session.user.id)
-          .then(setIsAdmin)
+          .then(adminStatus => {
+            console.log("Admin status loaded on auth change:", adminStatus, "for user:", session.user.email);
+            setIsAdmin(adminStatus);
+          })
           .catch(err => console.error("Error checking admin:", err));
       } else {
         setUser(null);
