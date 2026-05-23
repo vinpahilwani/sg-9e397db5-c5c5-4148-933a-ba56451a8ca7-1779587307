@@ -19,6 +19,7 @@ import type { Product, License, Category, AdminUser } from "@/types";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
 import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
 import { getAllTools, createTool, updateTool, deleteTool, type Tool } from "@/services/toolsService";
+import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userService";
 import { supabase } from "@/lib/supabase";
 
 export default function AdminPage() {
@@ -28,6 +29,7 @@ export default function AdminPage() {
   const [licenses, setLicenses] = useState<License[]>([]);
   const [tools, setTools] = useState<Tool[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const [users, setUsers] = useState<UserWithLicenses[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState("products");
 
@@ -64,16 +66,18 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setLoadingData(true);
-    const [productsData, licensesData, toolsData, adminsData] = await Promise.all([
+    const [productsData, licensesData, toolsData, adminsData, usersData] = await Promise.all([
       getAllProducts(),
       getAllLicenses(),
       getAllTools(),
       loadAdminUsers(),
+      getAllUsersWithLicenses(),
     ]);
     setProducts(productsData);
     setLicenses(licensesData);
     setTools(toolsData);
     setAdminUsers(adminsData);
+    setUsers(usersData);
     setLoadingData(false);
   };
 
@@ -305,9 +309,10 @@ export default function AdminPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full max-w-3xl grid-cols-4 mb-8">
+            <TabsList className="grid w-full max-w-4xl grid-cols-5 mb-8">
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="licenses">Licenses</TabsTrigger>
+              <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="tools">Tools</TabsTrigger>
               <TabsTrigger value="admins">Admin Users</TabsTrigger>
             </TabsList>
@@ -643,6 +648,130 @@ export default function AdminPage() {
                     ))}
                   </TableBody>
                 </Table>
+              </Card>
+            </TabsContent>
+
+            {/* Users Tab */}
+            <TabsContent value="users" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">User Management</h2>
+                  <p className="text-muted-foreground">View all registered users and their license status</p>
+                </div>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>All Registered Users ({users.length})</CardTitle>
+                  <CardDescription>
+                    Complete overview of user accounts and their tool access
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {users.length === 0 ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <p>No users with licenses found</p>
+                      <p className="text-sm mt-2">Users appear here once they have at least one license</p>
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Email</TableHead>
+                          <TableHead>Active Tools</TableHead>
+                          <TableHead>Licenses</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {users.map((userWithLicenses) => (
+                          <TableRow key={userWithLicenses.email}>
+                            <TableCell className="font-medium">
+                              <div>
+                                <p>{userWithLicenses.email}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  Joined {new Date(userWithLicenses.created_at).toLocaleDateString()}
+                                </p>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {userWithLicenses.active_tools.length > 0 ? (
+                                <div className="flex flex-wrap gap-1">
+                                  {userWithLicenses.active_tools.map((tool) => (
+                                    <Badge key={tool} variant="secondary">
+                                      {tool.toUpperCase()}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-sm text-muted-foreground">No active tools</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <div className="space-y-2">
+                                {userWithLicenses.licenses.map((license) => {
+                                  const isExpired = new Date(license.valid_till) < new Date();
+                                  const isRevoked = license.status === "revoked";
+                                  const daysRemaining = Math.ceil(
+                                    (new Date(license.valid_till).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+                                  );
+                                  
+                                  return (
+                                    <div key={license.id} className="text-sm">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-mono text-xs">
+                                          {license.tools}
+                                        </span>
+                                        {isRevoked ? (
+                                          <Badge variant="destructive" className="text-xs">Revoked</Badge>
+                                        ) : isExpired ? (
+                                          <Badge variant="outline" className="text-xs">Expired</Badge>
+                                        ) : (
+                                          <Badge variant="secondary" className="text-xs">
+                                            {daysRemaining}d left
+                                          </Badge>
+                                        )}
+                                      </div>
+                                      <p className="text-xs text-muted-foreground">
+                                        Until {new Date(license.valid_till).toLocaleDateString()}
+                                      </p>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {userWithLicenses.has_active_license ? (
+                                <Badge variant="secondary">
+                                  <CheckCircle className="mr-1 h-3 w-3" />
+                                  Active
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline">
+                                  <AlertCircle className="mr-1 h-3 w-3" />
+                                  Inactive
+                                </Badge>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => {
+                                  setActiveTab("licenses");
+                                  // Filter licenses table to show this user's licenses
+                                }}
+                              >
+                                View Licenses
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
               </Card>
             </TabsContent>
 
