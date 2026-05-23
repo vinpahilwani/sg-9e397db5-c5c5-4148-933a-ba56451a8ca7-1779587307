@@ -15,28 +15,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { user: authUser } } = await supabase.auth.getUser();
     
     if (authUser?.email) {
-      try {
-        const [allowed_tools, adminStatus] = await Promise.all([
-          getUserAllowedTools(authUser.email).catch(() => []),
-          checkIsAdmin(authUser.id).catch(() => false)
-        ]);
-        
-        setUser({
-          id: authUser.id,
-          email: authUser.email,
-          allowed_tools: allowed_tools as AllowedTool[],
-        });
-        setIsAdmin(adminStatus);
-      } catch (error) {
-        console.error("Error fetching user details:", error);
-        // Still set user even if we can't get tools/admin status
-        setUser({
-          id: authUser.id,
-          email: authUser.email,
-          allowed_tools: [],
-        });
-        setIsAdmin(false);
-      }
+      // Set user immediately with basic info
+      setUser({
+        id: authUser.id,
+        email: authUser.email,
+        allowed_tools: [],
+      });
+      
+      // Load tools and admin status in background
+      getUserAllowedTools(authUser.email)
+        .then(tools => {
+          setUser(prev => prev ? { ...prev, allowed_tools: tools as AllowedTool[] } : null);
+        })
+        .catch(err => console.error("Error loading tools:", err));
+      
+      checkIsAdmin(authUser.id)
+        .then(setIsAdmin)
+        .catch(err => console.error("Error checking admin:", err));
     } else {
       setUser(null);
       setIsAdmin(false);
@@ -48,28 +43,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (session?.user?.email) {
-        try {
-          const [allowed_tools, adminStatus] = await Promise.all([
-            getUserAllowedTools(session.user.email).catch(() => []),
-            checkIsAdmin(session.user.id).catch(() => false)
-          ]);
-          
-          setUser({
-            id: session.user.id,
-            email: session.user.email,
-            allowed_tools: allowed_tools as AllowedTool[],
-          });
-          setIsAdmin(adminStatus);
-        } catch (error) {
-          console.error("Error during auth initialization:", error);
-          // Still set user even if we can't get tools/admin status
-          setUser({
-            id: session.user.id,
-            email: session.user.email,
-            allowed_tools: [],
-          });
-          setIsAdmin(false);
-        }
+        // Set user immediately
+        setUser({
+          id: session.user.id,
+          email: session.user.email,
+          allowed_tools: [],
+        });
+        
+        // Load tools and admin status in background (non-blocking)
+        getUserAllowedTools(session.user.email)
+          .then(tools => {
+            setUser(prev => prev ? { ...prev, allowed_tools: tools as AllowedTool[] } : null);
+          })
+          .catch(err => console.error("Error loading tools:", err));
+        
+        checkIsAdmin(session.user.id)
+          .then(setIsAdmin)
+          .catch(err => console.error("Error checking admin:", err));
       }
       setLoading(false);
     };
@@ -78,28 +68,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (session?.user?.email) {
-        try {
-          const [allowed_tools, adminStatus] = await Promise.all([
-            getUserAllowedTools(session.user.email).catch(() => []),
-            checkIsAdmin(session.user.id).catch(() => false)
-          ]);
-          
-          setUser({
-            id: session.user.id,
-            email: session.user.email,
-            allowed_tools: allowed_tools as AllowedTool[],
-          });
-          setIsAdmin(adminStatus);
-        } catch (error) {
-          console.error("Error during auth state change:", error);
-          // Still set user even if we can't get tools/admin status
-          setUser({
-            id: session.user.id,
-            email: session.user.email,
-            allowed_tools: [],
-          });
-          setIsAdmin(false);
-        }
+        // Set user immediately
+        setUser({
+          id: session.user.id,
+          email: session.user.email,
+          allowed_tools: [],
+        });
+        
+        // Load tools and admin status in background
+        getUserAllowedTools(session.user.email)
+          .then(tools => {
+            setUser(prev => prev ? { ...prev, allowed_tools: tools as AllowedTool[] } : null);
+          })
+          .catch(err => console.error("Error loading tools:", err));
+        
+        checkIsAdmin(session.user.id)
+          .then(setIsAdmin)
+          .catch(err => console.error("Error checking admin:", err));
       } else {
         setUser(null);
         setIsAdmin(false);
@@ -119,13 +104,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) throw error;
-    // Don't wait for refreshUser - let auth state change handle it
   };
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    // Don't wait for refreshUser - let auth state change handle it
   };
 
   const signOut = async () => {
