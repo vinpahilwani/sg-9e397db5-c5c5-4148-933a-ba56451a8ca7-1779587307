@@ -1342,7 +1342,7 @@ export default function AdminPage() {
                                 HTML Uploaded
                               </Badge>
                               <a 
-                                href={tool.html_file_url} 
+                                href={`/tools/view/${tool.code}`}
                                 target="_blank" 
                                 rel="noopener noreferrer"
                                 className="text-xs text-primary hover:underline"
