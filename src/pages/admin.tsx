@@ -13,16 +13,19 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Plus, Pencil, Trash2, AlertCircle, CheckCircle, LogOut } from "lucide-react";
 import type { Product, License, Category } from "@/types";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
 import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
+import { getAllTools, createTool, updateTool, deleteTool, type Tool } from "@/services/toolsService";
 
 export default function AdminPage() {
   const { user, loading, signOut, isAdmin } = useAuth();
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [licenses, setLicenses] = useState<License[]>([]);
+  const [tools, setTools] = useState<Tool[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState("products");
 
@@ -35,6 +38,11 @@ export default function AdminPage() {
   const [licenseForm, setLicenseForm] = useState<Partial<License>>({});
   const [licenseDialogOpen, setLicenseDialogOpen] = useState(false);
   const [editingLicense, setEditingLicense] = useState<string | null>(null);
+
+  // Tool form state
+  const [toolForm, setToolForm] = useState<Partial<Tool>>({});
+  const [toolDialogOpen, setToolDialogOpen] = useState(false);
+  const [editingTool, setEditingTool] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -50,12 +58,14 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setLoadingData(true);
-    const [productsData, licensesData] = await Promise.all([
+    const [productsData, licensesData, toolsData] = await Promise.all([
       getAllProducts(),
       getAllLicenses(),
+      getAllTools(),
     ]);
     setProducts(productsData);
     setLicenses(licensesData);
+    setTools(toolsData);
     setLoadingData(false);
   };
 
@@ -93,6 +103,23 @@ export default function AdminPage() {
     }
   };
 
+  const handleToolSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingTool) {
+        await updateTool(editingTool, toolForm);
+      } else {
+        await createTool(toolForm as Omit<Tool, "id" | "created_at">);
+      }
+      setToolDialogOpen(false);
+      setToolForm({});
+      setEditingTool(null);
+      loadData();
+    } catch (error) {
+      console.error("Error saving tool:", error);
+    }
+  };
+
   const handleDeleteProduct = async (id: string) => {
     if (confirm("Are you sure you want to delete this product?")) {
       await deleteProduct(id);
@@ -103,6 +130,13 @@ export default function AdminPage() {
   const handleDeleteLicense = async (id: string) => {
     if (confirm("Are you sure you want to delete this license?")) {
       await deleteLicense(id);
+      loadData();
+    }
+  };
+
+  const handleDeleteTool = async (id: string) => {
+    if (confirm("Are you sure you want to delete this tool?")) {
+      await deleteTool(id);
       loadData();
     }
   };
@@ -132,6 +166,17 @@ export default function AdminPage() {
       setEditingLicense(null);
     }
     setLicenseDialogOpen(true);
+  };
+
+  const openToolDialog = (tool?: Tool) => {
+    if (tool) {
+      setToolForm(tool);
+      setEditingTool(tool.id);
+    } else {
+      setToolForm({ is_active: true, is_free: false, display_order: 0 });
+      setEditingTool(null);
+    }
+    setToolDialogOpen(true);
   };
 
   if (loading || loadingData) {
@@ -199,9 +244,10 @@ export default function AdminPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full max-w-md grid-cols-2 mb-8">
+            <TabsList className="grid w-full max-w-2xl grid-cols-3 mb-8">
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="licenses">Licenses</TabsTrigger>
+              <TabsTrigger value="tools">Tools</TabsTrigger>
             </TabsList>
 
             {/* Products Tab */}
@@ -527,6 +573,184 @@ export default function AdminPage() {
                               <Pencil className="h-4 w-4" />
                             </Button>
                             <Button variant="ghost" size="sm" onClick={() => handleDeleteLicense(license.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            </TabsContent>
+
+            {/* Tools Tab */}
+            <TabsContent value="tools" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">Tools Management</h2>
+                  <p className="text-muted-foreground">Manage individual tools and their configurations</p>
+                </div>
+                <Dialog open={toolDialogOpen} onOpenChange={setToolDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button onClick={() => openToolDialog()}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Tool
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                      <DialogTitle>{editingTool ? "Edit Tool" : "Create New Tool"}</DialogTitle>
+                      <DialogDescription>
+                        Define tool properties and access settings
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleToolSubmit} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="tool-code">Code</Label>
+                          <Input
+                            id="tool-code"
+                            value={toolForm.code || ""}
+                            onChange={(e) => setToolForm({ ...toolForm, code: e.target.value })}
+                            placeholder="ca_calculator"
+                            required
+                          />
+                          <p className="text-xs text-muted-foreground">Unique identifier (use underscores)</p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="tool-name">Name</Label>
+                          <Input
+                            id="tool-name"
+                            value={toolForm.name || ""}
+                            onChange={(e) => setToolForm({ ...toolForm, name: e.target.value })}
+                            placeholder="CA Tax Calculator"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="tool-description">Description</Label>
+                        <Textarea
+                          id="tool-description"
+                          value={toolForm.description || ""}
+                          onChange={(e) => setToolForm({ ...toolForm, description: e.target.value })}
+                          placeholder="Tool description..."
+                          rows={2}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="tool-category">Category</Label>
+                          <Select
+                            value={toolForm.category}
+                            onValueChange={(value) => setToolForm({ ...toolForm, category: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="ca">CA</SelectItem>
+                              <SelectItem value="hospital">Hospital</SelectItem>
+                              <SelectItem value="hotel">Hotel</SelectItem>
+                              <SelectItem value="nri">NRI</SelectItem>
+                              <SelectItem value="free">Free</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="tool-route">Route</Label>
+                          <Input
+                            id="tool-route"
+                            value={toolForm.route || ""}
+                            onChange={(e) => setToolForm({ ...toolForm, route: e.target.value })}
+                            placeholder="/tools/ca-calculator"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="tool-display-order">Display Order</Label>
+                          <Input
+                            id="tool-display-order"
+                            type="number"
+                            value={toolForm.display_order || 0}
+                            onChange={(e) => setToolForm({ ...toolForm, display_order: parseInt(e.target.value) })}
+                          />
+                        </div>
+                        <div className="flex items-center space-x-2 pt-8">
+                          <Checkbox
+                            id="tool-is-free"
+                            checked={toolForm.is_free || false}
+                            onCheckedChange={(checked) => setToolForm({ ...toolForm, is_free: checked === true })}
+                          />
+                          <Label htmlFor="tool-is-free" className="cursor-pointer">Free Tool</Label>
+                        </div>
+                        <div className="flex items-center space-x-2 pt-8">
+                          <Checkbox
+                            id="tool-is-active"
+                            checked={toolForm.is_active !== false}
+                            onCheckedChange={(checked) => setToolForm({ ...toolForm, is_active: checked === true })}
+                          />
+                          <Label htmlFor="tool-is-active" className="cursor-pointer">Active</Label>
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit">
+                          {editingTool ? "Update Tool" : "Create Tool"}
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Code</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Route</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {tools.map((tool) => (
+                      <TableRow key={tool.id}>
+                        <TableCell className="font-mono text-sm">{tool.code}</TableCell>
+                        <TableCell className="font-medium">{tool.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{tool.category.toUpperCase()}</Badge>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{tool.route}</TableCell>
+                        <TableCell>
+                          {tool.is_free ? (
+                            <Badge variant="secondary">Free</Badge>
+                          ) : (
+                            <Badge>Licensed</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {tool.is_active ? (
+                            <Badge variant="secondary">
+                              <CheckCircle className="mr-1 h-3 w-3" />
+                              Active
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline">Inactive</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button variant="ghost" size="sm" onClick={() => openToolDialog(tool)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => handleDeleteTool(tool.id)}>
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </div>
