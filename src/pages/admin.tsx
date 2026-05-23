@@ -188,6 +188,7 @@ export default function AdminPage() {
         valid_till,
         is_active,
         transaction_id,
+        created_at,
         tools (
           name,
           code,
@@ -216,9 +217,12 @@ export default function AdminPage() {
       // Convert subscriptions to license format for display compatibility
       const licenses = userSubs.map((s: any) => ({
         id: s.id,
+        email: profile.email,
+        license_key: s.transaction_id || `sub-${s.id}`,
         tools: s.tools?.code || '',
         valid_till: s.valid_till,
         status: s.is_active && new Date(s.valid_till) >= now ? 'active' : 'expired',
+        created_at: s.created_at || profile.created_at,
       }));
 
       return {
