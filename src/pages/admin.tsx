@@ -21,6 +21,7 @@ import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/s
 import { getAllTools, createTool, updateTool, deleteTool, uploadToolHTML, type Tool } from "@/services/toolsService";
 import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userService";
 import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } from "@/services/settingsService";
+import { getAllCategories, createCategory, updateCategory, deleteCategory, getToolCategories, setToolCategories, type Category } from "@/services/categoryService";
 import { supabase } from "@/lib/supabase";
 
 export default function AdminPage() {
@@ -32,6 +33,7 @@ export default function AdminPage() {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [users, setUsers] = useState<UserWithLicenses[]>([]);
   const [settings, setSettings] = useState<OrganizationSettings | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState("products");
   const [savingSettings, setSavingSettings] = useState(false);
@@ -52,6 +54,12 @@ export default function AdminPage() {
   const [toolDialogOpen, setToolDialogOpen] = useState(false);
   const [editingTool, setEditingTool] = useState<string | null>(null);
   const [uploadingHTML, setUploadingHTML] = useState(false);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  // Category form state
+  const [categoryForm, setCategoryForm] = useState<Partial<Category>>({});
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
 
   // Admin user form state
   const [adminForm, setAdminForm] = useState({ email: "" });
@@ -71,13 +79,14 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setLoadingData(true);
-    const [productsData, licensesData, toolsData, adminsData, usersData, settingsData] = await Promise.all([
+    const [productsData, licensesData, toolsData, adminsData, usersData, settingsData, categoriesData] = await Promise.all([
       getAllProducts(),
       getAllLicenses(),
       getAllTools(),
       loadAdminUsers(),
       getAllUsersWithLicenses(),
       getSettings(),
+      getAllCategories(),
     ]);
     setProducts(productsData);
     setLicenses(licensesData);
@@ -85,6 +94,7 @@ export default function AdminPage() {
     setAdminUsers(adminsData);
     setUsers(usersData);
     setSettings(settingsData);
+    setCategories(categoriesData);
     setLoadingData(false);
   };
 
@@ -166,6 +176,37 @@ export default function AdminPage() {
     e.target.value = "";
   };
 
+  const openCategoryDialog = (category?: Category) => {
+    if (category) {
+      setCategoryForm(category);
+      setEditingCategory(category.id);
+    } else {
+      setCategoryForm({ is_active: true, display_order: 0 });
+      setEditingCategory(null);
+    }
+    setCategoryDialogOpen(true);
+  };
+
+  const handleCategorySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (editingCategory) {
+      await updateCategory(editingCategory, categoryForm);
+    } else {
+      await createCategory(categoryForm);
+    }
+    
+    setCategoryDialogOpen(false);
+    loadData();
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    if (confirm("Are you sure you want to delete this category? This will remove it from all tools.")) {
+      await deleteCategory(id);
+      loadData();
+    }
+  };
+
   const handleProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -202,18 +243,25 @@ export default function AdminPage() {
 
   const handleToolSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      if (editingTool) {
-        await updateTool(editingTool, toolForm);
-      } else {
-        await createTool(toolForm as Omit<Tool, "id" | "created_at">);
+    
+    // Auto-generate route from code
+    const route = `/tools/${toolForm.code}`;
+    const toolData = { ...toolForm, route };
+    
+    if (editingTool) {
+      const success = await updateTool(editingTool, toolData);
+      if (success) {
+        await setToolCategories(editingTool, selectedCategories);
+        setToolDialogOpen(false);
+        loadData();
       }
-      setToolDialogOpen(false);
-      setToolForm({});
-      setEditingTool(null);
-      loadData();
-    } catch (error) {
-      console.error("Error saving tool:", error);
+    } else {
+      const newTool = await createTool(toolData);
+      if (newTool) {
+        await setToolCategories(newTool.id, selectedCategories);
+        setToolDialogOpen(false);
+        loadData();
+      }
     }
   };
 
@@ -269,9 +317,12 @@ export default function AdminPage() {
     if (tool) {
       setToolForm(tool);
       setEditingTool(tool.id);
+      // Load tool categories
+      getToolCategories(tool.id).then(setSelectedCategories);
     } else {
-      setToolForm({ is_active: true, is_free: false, display_order: 0 });
+      setToolForm({ is_active: true, is_free: false });
       setEditingTool(null);
+      setSelectedCategories([]);
     }
     setToolDialogOpen(true);
   };
@@ -381,11 +432,12 @@ export default function AdminPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full max-w-5xl grid-cols-6 mb-8">
+            <TabsList className="grid w-full max-w-6xl grid-cols-7 mb-8">
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="licenses">Licenses</TabsTrigger>
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="tools">Tools</TabsTrigger>
+              <TabsTrigger value="categories">Categories</TabsTrigger>
               <TabsTrigger value="admins">Admins</TabsTrigger>
               <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
@@ -869,68 +921,69 @@ export default function AdminPage() {
                       </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleToolSubmit} className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="tool-code">Code</Label>
-                          <Input
-                            id="tool-code"
-                            value={toolForm.code || ""}
-                            onChange={(e) => setToolForm({ ...toolForm, code: e.target.value })}
-                            placeholder="ca_calculator"
-                            required
-                          />
-                          <p className="text-xs text-muted-foreground">Unique identifier (use underscores)</p>
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="tool-name">Name</Label>
-                          <Input
-                            id="tool-name"
-                            value={toolForm.name || ""}
-                            onChange={(e) => setToolForm({ ...toolForm, name: e.target.value })}
-                            placeholder="CA Tax Calculator"
-                            required
-                          />
-                        </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="tool-name">Tool Name</Label>
+                        <Input
+                          id="tool-name"
+                          value={toolForm.name || ""}
+                          onChange={(e) => setToolForm({ ...toolForm, name: e.target.value })}
+                          placeholder="CA Tax Calculator"
+                          required
+                        />
                       </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="tool-code">Tool Code</Label>
+                        <Input
+                          id="tool-code"
+                          value={toolForm.code || ""}
+                          onChange={(e) => setToolForm({ ...toolForm, code: e.target.value })}
+                          placeholder="ca-tax-calc"
+                          required
+                          disabled={!!editingTool}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Used in URLs (auto-generates route: /tools/{toolForm.code || "code"})
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Categories</Label>
+                        <div className="border rounded-lg p-4 space-y-2 max-h-48 overflow-y-auto">
+                          {categories.map((category) => (
+                            <div key={category.id} className="flex items-center space-x-2">
+                              <input
+                                type="checkbox"
+                                id={`category-${category.id}`}
+                                checked={selectedCategories.includes(category.id)}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedCategories([...selectedCategories, category.id]);
+                                  } else {
+                                    setSelectedCategories(selectedCategories.filter(id => id !== category.id));
+                                  }
+                                }}
+                                className="h-4 w-4"
+                              />
+                              <Label htmlFor={`category-${category.id}`} className="font-normal cursor-pointer">
+                                {category.name}
+                              </Label>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Select all categories this tool belongs to
+                        </p>
+                      </div>
+
                       <div className="space-y-2">
                         <Label htmlFor="tool-description">Description</Label>
                         <Textarea
                           id="tool-description"
                           value={toolForm.description || ""}
                           onChange={(e) => setToolForm({ ...toolForm, description: e.target.value })}
-                          placeholder="Tool description..."
-                          rows={2}
+                          placeholder="Professional tax calculation tool..."
                         />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="tool-category">Category</Label>
-                          <Select
-                            value={toolForm.category}
-                            onValueChange={(value) => setToolForm({ ...toolForm, category: value })}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select category" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="ca">CA</SelectItem>
-                              <SelectItem value="hospital">Hospital</SelectItem>
-                              <SelectItem value="hotel">Hotel</SelectItem>
-                              <SelectItem value="nri">NRI</SelectItem>
-                              <SelectItem value="free">Free</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="tool-route">Route Path</Label>
-                          <Input
-                            id="tool-route"
-                            value={toolForm.route || ""}
-                            onChange={(e) => setToolForm({ ...toolForm, route: e.target.value })}
-                            placeholder="/tools/ca"
-                            required
-                          />
-                        </div>
                       </div>
 
                       <div className="space-y-2">
@@ -968,33 +1021,34 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="tool-display-order">Display Order</Label>
-                          <Input
-                            id="tool-display-order"
-                            type="number"
-                            value={toolForm.display_order || 0}
-                            onChange={(e) => setToolForm({ ...toolForm, display_order: parseInt(e.target.value) })}
-                          />
-                        </div>
-                        <div className="flex items-center space-x-2 pt-8">
-                          <Checkbox
-                            id="tool-is-free"
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            id="tool-free"
                             checked={toolForm.is_free || false}
-                            onCheckedChange={(checked) => setToolForm({ ...toolForm, is_free: checked === true })}
+                            onChange={(e) => setToolForm({ ...toolForm, is_free: e.target.checked })}
+                            className="h-4 w-4"
                           />
-                          <Label htmlFor="tool-is-free" className="cursor-pointer">Free Tool</Label>
+                          <Label htmlFor="tool-free" className="cursor-pointer">
+                            Free Tool (no license required)
+                          </Label>
                         </div>
-                        <div className="flex items-center space-x-2 pt-8">
-                          <Checkbox
-                            id="tool-is-active"
-                            checked={toolForm.is_active !== false}
-                            onCheckedChange={(checked) => setToolForm({ ...toolForm, is_active: checked === true })}
+
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            id="tool-active"
+                            checked={toolForm.is_active || false}
+                            onChange={(e) => setToolForm({ ...toolForm, is_active: e.target.checked })}
+                            className="h-4 w-4"
                           />
-                          <Label htmlFor="tool-is-active" className="cursor-pointer">Active</Label>
+                          <Label htmlFor="tool-active" className="cursor-pointer">
+                            Active (visible to users)
+                          </Label>
                         </div>
                       </div>
+
                       <DialogFooter>
                         <Button type="submit">
                           {editingTool ? "Update Tool" : "Create Tool"}

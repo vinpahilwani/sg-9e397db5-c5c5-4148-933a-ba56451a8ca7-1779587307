@@ -5,13 +5,12 @@ export interface Tool {
   code: string;
   name: string;
   description: string | null;
-  category: string;
   is_free: boolean;
   is_active: boolean;
   route: string;
-  display_order: number;
   created_at: string;
   html_file_url?: string | null;
+  categories?: string[];
 }
 
 /**
