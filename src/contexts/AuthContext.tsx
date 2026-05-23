@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { getUserAllowedTools } from "@/services/licenseService";
 import { checkIsAdmin } from "@/services/adminService";
@@ -15,8 +15,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { user: authUser } } = await supabase.auth.getUser();
     
     if (authUser?.email) {
-      const allowed_tools = await getUserAllowedTools(authUser.email);
-      const adminStatus = await checkIsAdmin(authUser.email);
+      const [allowed_tools, adminStatus] = await Promise.all([
+        getUserAllowedTools(authUser.email),
+        checkIsAdmin(authUser.email)
+      ]);
       
       setUser({
         id: authUser.id,
@@ -31,40 +33,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const initializeAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
       if (session?.user?.email) {
-        Promise.all([
+        const [allowed_tools, adminStatus] = await Promise.all([
           getUserAllowedTools(session.user.email),
           checkIsAdmin(session.user.email)
-        ]).then(([allowed_tools, adminStatus]) => {
-          setUser({
-            id: session.user.id,
-            email: session.user.email!,
-            allowed_tools,
-          });
-          setIsAdmin(adminStatus);
-          setLoading(false);
+        ]);
+        
+        setUser({
+          id: session.user.id,
+          email: session.user.email,
+          allowed_tools,
         });
-      } else {
-        setLoading(false);
+        setIsAdmin(adminStatus);
       }
-    });
+      setLoading(false);
+    };
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    initializeAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (session?.user?.email) {
-        Promise.all([
+        const [allowed_tools, adminStatus] = await Promise.all([
           getUserAllowedTools(session.user.email),
           checkIsAdmin(session.user.email)
-        ]).then(([allowed_tools, adminStatus]) => {
-          setUser({
-            id: session.user.id,
-            email: session.user.email!,
-            allowed_tools,
-          });
-          setIsAdmin(adminStatus);
+        ]);
+        
+        setUser({
+          id: session.user.id,
+          email: session.user.email,
+          allowed_tools,
         });
+        setIsAdmin(adminStatus);
       } else {
         setUser(null);
         setIsAdmin(false);
@@ -79,9 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email,
       password,
       options: {
-        data: {
-          mobile_number: mobile
-        }
+        data: { mobile_number: mobile }
       }
     });
 
@@ -90,11 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
     await refreshUser();
   };
@@ -106,11 +102,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsAdmin(false);
   };
 
-  return (
-    <AuthContext.Provider value={{ user, loading, signUp, signIn, signOut, refreshUser, isAdmin }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({ user, loading, signUp, signIn, signOut, refreshUser, isAdmin }),
+    [user, loading, isAdmin]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

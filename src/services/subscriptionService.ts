@@ -12,12 +12,7 @@ export interface ToolSubscription {
   is_expired: boolean;
 }
 
-/**
- * Fetches all active subscriptions for a user with tool details
- */
 export async function getUserSubscriptions(userId: string): Promise<ToolSubscription[]> {
-  console.log("Fetching subscriptions for user:", userId);
-  
   const { data, error } = await supabase
     .from("subscriptions")
     .select(`
@@ -26,7 +21,7 @@ export async function getUserSubscriptions(userId: string): Promise<ToolSubscrip
       valid_from,
       valid_till,
       is_active,
-      tools (
+      tools!inner (
         name,
         category,
         price
@@ -35,62 +30,41 @@ export async function getUserSubscriptions(userId: string): Promise<ToolSubscrip
     .eq("user_id", userId)
     .order("valid_till", { ascending: false });
 
-  console.log("Subscription query result:", { data, error });
-
-  if (error) {
+  if (error || !data) {
     console.error("Error fetching subscriptions:", error);
-    return [];
-  }
-
-  if (!data) {
-    console.log("No subscription data returned");
     return [];
   }
 
   const now = new Date();
   
-  const subscriptions = data
-    .filter((sub: any) => sub.tools) // Only include if tools joined successfully
+  return data
+    .filter((sub: any) => sub.tools)
     .map((sub: any) => ({
       id: sub.id,
       tool_id: sub.tool_id,
       tool_name: sub.tools.name,
-      tool_category: sub.tools.category || 'ca', // Fallback to 'ca' if category is null
+      tool_category: sub.tools.category || 'ca',
       tool_price: sub.tools.price,
       valid_from: sub.valid_from,
       valid_till: sub.valid_till,
       is_active: sub.is_active,
       is_expired: new Date(sub.valid_till) < now,
     }));
-
-  console.log("Processed subscriptions:", subscriptions);
-  return subscriptions;
 }
 
-/**
- * Checks if user has active subscription to a specific tool
- */
 export async function hasToolSubscription(userId: string, toolId: string): Promise<boolean> {
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from("subscriptions")
     .select("id")
     .eq("user_id", userId)
     .eq("tool_id", toolId)
     .eq("is_active", true)
     .gte("valid_till", new Date().toISOString())
-    .single();
-
-  if (error) {
-    console.error("Error checking tool subscription:", error);
-    return false;
-  }
+    .maybeSingle();
 
   return !!data;
 }
 
-/**
- * Creates a subscription for a user (used after payment or for free tools)
- */
 export async function createSubscription(
   userId: string,
   toolId: string,
@@ -108,7 +82,6 @@ export async function createSubscription(
     });
 
   if (error) {
-    console.error("Error creating subscription:", error);
     return { success: false, error: error.message };
   }
 
