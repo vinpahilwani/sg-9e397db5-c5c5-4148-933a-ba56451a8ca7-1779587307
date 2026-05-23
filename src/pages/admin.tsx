@@ -400,39 +400,6 @@ export default function AdminPage() {
     }
   };
 
-  // License handlers
-  const handleLicenseSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      if (editingId) {
-        await updateLicense(editingId, licenseForm);
-        toast({ title: "License updated successfully" });
-      } else {
-        await createLicense(licenseForm as Omit<License, "id" | "created_at">);
-        toast({ title: "License created successfully" });
-      }
-      closeDrawer();
-      loadData();
-    } catch (error) {
-      console.error("Error saving license:", error);
-      toast({
-        title: "Error",
-        description: "Failed to save license",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleDeleteLicense = async (id: string) => {
-    if (confirm("Are you sure you want to delete this license?")) {
-      const success = await deleteLicense(id);
-      if (success) {
-        toast({ title: "License deleted" });
-        loadData();
-      }
-    }
-  };
-
   // Category handlers
   const handleCategorySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
