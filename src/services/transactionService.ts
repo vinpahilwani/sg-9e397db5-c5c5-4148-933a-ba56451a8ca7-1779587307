@@ -10,6 +10,7 @@ export interface Transaction {
   status: "pending" | "approved" | "rejected";
   cart_items: CartItem[];
   payment_proof_url?: string;
+  user_gst_number?: string;
   rejection_reason?: string;
   reviewed_by?: string;
   reviewed_at?: string;
@@ -28,6 +29,7 @@ export async function submitTransaction(data: {
   amount: number;
   cartItems: CartItem[];
   paymentProofUrl?: string;
+  userGstNumber?: string;
 }) {
   try {
     const { data: session } = await supabase.auth.getSession();
@@ -44,6 +46,7 @@ export async function submitTransaction(data: {
         amount: data.amount,
         cart_items: data.cartItems,
         payment_proof_url: data.paymentProofUrl,
+        user_gst_number: data.userGstNumber,
         status: "pending",
       })
       .select()

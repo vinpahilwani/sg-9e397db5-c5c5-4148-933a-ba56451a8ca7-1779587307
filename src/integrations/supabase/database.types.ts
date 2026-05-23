@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-empty-object-type */
+ 
 export type Json =
   | string
   | number
@@ -377,6 +377,7 @@ export type Database = {
           status: string
           transaction_id: string
           updated_at: string | null
+          user_gst_number: string | null
           user_id: string
         }
         Insert: {
@@ -392,6 +393,7 @@ export type Database = {
           status?: string
           transaction_id: string
           updated_at?: string | null
+          user_gst_number?: string | null
           user_id: string
         }
         Update: {
@@ -407,6 +409,7 @@ export type Database = {
           status?: string
           transaction_id?: string
           updated_at?: string | null
+          user_gst_number?: string | null
           user_id?: string
         }
         Relationships: []
