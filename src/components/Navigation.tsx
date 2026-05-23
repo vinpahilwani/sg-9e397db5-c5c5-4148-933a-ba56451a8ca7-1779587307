@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { Home } from "lucide-react";
 
 export const Navigation = memo(function Navigation() {
   const { user, signOut, isAdmin } = useAuth();
@@ -26,6 +27,12 @@ export const Navigation = memo(function Navigation() {
           </div>
 
           <div className="flex items-center gap-4">
+            <Link href="/">
+              <Button variant="ghost">
+                <Home className="mr-2 h-4 w-4" />
+                Home
+              </Button>
+            </Link>
             {user ? (
               <>
                 <Link href="/dashboard">
