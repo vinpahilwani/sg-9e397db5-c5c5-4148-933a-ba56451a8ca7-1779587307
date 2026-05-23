@@ -243,6 +243,7 @@ export type Database = {
           is_active: boolean | null
           is_free: boolean | null
           name: string
+          price: number | null
           route: string
         }
         Insert: {
@@ -256,6 +257,7 @@ export type Database = {
           is_active?: boolean | null
           is_free?: boolean | null
           name: string
+          price?: number | null
           route: string
         }
         Update: {
@@ -269,6 +271,7 @@ export type Database = {
           is_active?: boolean | null
           is_free?: boolean | null
           name?: string
+          price?: number | null
           route?: string
         }
         Relationships: []

@@ -13,6 +13,7 @@ export interface Tool {
   created_at: string;
   html_file_url?: string | null;
   categories?: string[];
+  price?: number;
 }
 
 /**
