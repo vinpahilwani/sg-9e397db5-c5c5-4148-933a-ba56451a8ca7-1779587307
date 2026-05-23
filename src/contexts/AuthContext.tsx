@@ -17,7 +17,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (authUser?.email) {
       const [allowed_tools, adminStatus] = await Promise.all([
         getUserAllowedTools(authUser.email),
-        checkIsAdmin(authUser.email)
+        checkIsAdmin(authUser.id)
       ]);
       
       setUser({
@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session?.user?.email) {
         const [allowed_tools, adminStatus] = await Promise.all([
           getUserAllowedTools(session.user.email),
-          checkIsAdmin(session.user.email)
+          checkIsAdmin(session.user.id)
         ]);
         
         setUser({
@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session?.user?.email) {
         const [allowed_tools, adminStatus] = await Promise.all([
           getUserAllowedTools(session.user.email),
-          checkIsAdmin(session.user.email)
+          checkIsAdmin(session.user.id)
         ]);
         
         setUser({
