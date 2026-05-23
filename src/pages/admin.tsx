@@ -390,8 +390,8 @@ export default function AdminPage() {
                         <Label htmlFor="product-name">Product Name</Label>
                         <Input
                           id="product-name"
-                          value={productForm.name || ""}
-                          onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                          value={productForm.title || ""}
+                          onChange={(e) => setProductForm({ ...productForm, title: e.target.value })}
                           placeholder="CA Tools Bundle"
                           required
                         />
@@ -450,31 +450,35 @@ export default function AdminPage() {
                         </p>
                       </div>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="product-price">Price</Label>
-                        <Input
-                          id="product-price"
-                          type="number"
-                          value={productForm.price || ""}
-                          onChange={(e) => setProductForm({ ...productForm, price: parseFloat(e.target.value) })}
-                          placeholder="5000"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="product-duration">Duration (days)</Label>
-                        <Input
-                          id="product-duration"
-                          type="number"
-                          value={productForm.duration_days || ""}
-                          onChange={(e) => setProductForm({ ...productForm, duration_days: parseInt(e.target.value) })}
-                          placeholder="365"
-                          required
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          License validity period (365 = 1 year)
-                        </p>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="product-price">Price Label</Label>
+                          <Input
+                            id="product-price"
+                            value={productForm.price_label || ""}
+                            onChange={(e) => setProductForm({ ...productForm, price_label: e.target.value })}
+                            placeholder="₹5,000 / year"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="product-category">Category</Label>
+                          <Select
+                            value={productForm.category || "ca"}
+                            onValueChange={(value: any) => setProductForm({ ...productForm, category: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="ca">CA</SelectItem>
+                              <SelectItem value="hospital">Hospital</SelectItem>
+                              <SelectItem value="hotel">Hotel</SelectItem>
+                              <SelectItem value="nri">NRI</SelectItem>
+                              <SelectItem value="all">All</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
 
                       <div className="space-y-2">
