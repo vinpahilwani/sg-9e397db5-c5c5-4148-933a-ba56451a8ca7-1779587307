@@ -9,11 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Mail, Lock } from "lucide-react";
+import { Loader2, Mail, Lock, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { authService } from "@/services/authService";
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
+  const [showResetPassword, setShowResetPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,22 +35,16 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
-    console.log("🔐 Login attempt started", { email, isLogin });
-
     try {
       if (isLogin) {
-        console.log("🔐 Calling signIn...");
-        const result = await signIn(email, password);
-        console.log("✅ Login successful", result);
+        await signIn(email, password);
         toast({
           title: "Success",
           description: "Logged in successfully",
         });
         router.push("/dashboard");
       } else {
-        console.log("🔐 Calling signUp...");
-        const result = await signUp(email, password);
-        console.log("✅ Signup successful", result);
+        await signUp(email, password);
         toast({
           title: "Account Created",
           description: "Please check your email to verify your account",
@@ -56,15 +52,14 @@ export default function LoginPage() {
         setIsLogin(true);
       }
     } catch (err: any) {
-      console.error("❌ Auth error:", err);
-      console.error("Error details:", {
-        message: err.message,
-        status: err.status,
-        code: err.code,
-        details: err
-      });
+      let errorMsg = err.message || "An error occurred";
       
-      const errorMsg = err.message || "An error occurred";
+      if (errorMsg.includes("Invalid login credentials")) {
+        errorMsg = "Incorrect email or password. Please check your credentials and try again.";
+      } else if (errorMsg.includes("Email not confirmed")) {
+        errorMsg = "Please check your email and click the confirmation link before logging in.";
+      }
+      
       setError(errorMsg);
       toast({
         title: "Error",
@@ -73,9 +68,124 @@ export default function LoginPage() {
       });
     } finally {
       setLoading(false);
-      console.log("🔐 Login attempt finished");
     }
   };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) {
+      setError("Please enter your email address");
+      return;
+    }
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const { error } = await authService.resetPassword(email);
+      if (error) throw error;
+
+      toast({
+        title: "Reset Email Sent",
+        description: "Check your email for password reset instructions",
+      });
+      setShowResetPassword(false);
+      setIsLogin(true);
+    } catch (err: any) {
+      const errorMsg = err.message || "Failed to send reset email";
+      setError(errorMsg);
+      toast({
+        title: "Error",
+        description: errorMsg,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (showResetPassword) {
+    return (
+      <>
+        <SEO 
+          title="Reset Password - PGRT Tools Portal"
+          description="Reset your password"
+        />
+        <Navigation />
+        <div className="min-h-screen bg-background flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+          <Card className="w-full max-w-md">
+            <CardHeader className="space-y-1">
+              <CardTitle className="text-2xl font-bold text-center">
+                Reset Password
+              </CardTitle>
+              <CardDescription className="text-center">
+                Enter your email to receive password reset instructions
+              </CardDescription>
+            </CardHeader>
+            <form onSubmit={handleResetPassword}>
+              <CardContent className="space-y-4">
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="name@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      disabled={loading}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    "Send Reset Link"
+                  )}
+                </Button>
+              </CardContent>
+            </form>
+            
+            <CardFooter className="flex flex-col space-y-4">
+              <div className="text-sm text-center text-muted-foreground">
+                Remember your password?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowResetPassword(false);
+                    setError("");
+                  }}
+                  className="text-primary hover:underline font-medium"
+                  disabled={loading}
+                >
+                  Sign in
+                </button>
+              </div>
+            </CardFooter>
+          </Card>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -101,6 +211,7 @@ export default function LoginPage() {
             <CardContent className="space-y-4">
               {error && (
                 <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
@@ -138,6 +249,22 @@ export default function LoginPage() {
                   />
                 </div>
               </div>
+
+              {isLogin && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowResetPassword(true);
+                      setError("");
+                    }}
+                    className="text-sm text-primary hover:underline"
+                    disabled={loading}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
 
               <Button 
                 type="submit" 
