@@ -68,7 +68,7 @@ export default function DashboardPage() {
     
     setLoadingSubscriptions(true);
     try {
-      // Get user's active subscriptions with tool details from tools_catalog
+      // Get user's active subscriptions with tool details directly from tools table
       const { data: subs, error: subsError } = await supabase
         .from("subscriptions")
         .select(`
@@ -77,12 +77,13 @@ export default function DashboardPage() {
           valid_from,
           valid_till,
           is_active,
-          tools_catalog (
+          tools (
             id,
             name,
             code,
             category,
-            description
+            description,
+            route
           )
         `)
         .eq("user_id", user.id)
@@ -92,26 +93,18 @@ export default function DashboardPage() {
 
       if (subsError) throw subsError;
 
-      // Get all tools from tools table for matching
-      const { data: toolsData, error: toolsError } = await supabase
-        .from("tools")
-        .select("*");
-
-      if (toolsError) throw toolsError;
-
-      // Match subscriptions with tools for access
+      // Map subscriptions for display
       const validSubs = (subs || []).map((sub: any) => {
-        const catalogTool = sub.tools_catalog;
-        const accessTool = toolsData?.find((t: any) => t.code === catalogTool?.code);
+        const tool = sub.tools;
         
         return {
           ...sub,
-          tool_name: catalogTool?.name || "Unknown Tool",
-          tool_code: catalogTool?.code || "",
-          category: catalogTool?.category || "",
-          description: catalogTool?.description || "",
-          route: accessTool?.route || "",
-          has_access: !!accessTool,
+          tool_name: tool?.name || "Unknown Tool",
+          tool_code: tool?.code || "",
+          category: tool?.category || "",
+          description: tool?.description || "",
+          route: tool?.route || "",
+          has_access: !!tool,
         };
       });
 
@@ -494,7 +487,7 @@ export default function DashboardPage() {
                           <div className="flex flex-wrap gap-2">
                             {txn.cart_items?.map((item: any, idx: number) => (
                               <Badge key={idx} variant="secondary">
-                                {item.tool_name}
+                                {item.tool_name || item.name || item.title || "Tool"}
                               </Badge>
                             ))}
                           </div>

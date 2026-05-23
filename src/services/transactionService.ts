@@ -125,24 +125,10 @@ export async function getAllTransactions() {
 
 export const approveTransaction = async (transactionId: string): Promise<{ success: boolean; message: string }> => {
   try {
-    // Get transaction with cart items
+    // Get transaction
     const { data: transaction, error: txError } = await supabase
       .from("transactions")
-      .select(`
-        *,
-        cart_items (
-          id,
-          tool_id,
-          quantity,
-          price,
-          tools_catalog (
-            id,
-            name,
-            code,
-            category
-          )
-        )
-      `)
+      .select("*")
       .eq("id", transactionId)
       .single();
 
@@ -152,6 +138,46 @@ export const approveTransaction = async (transactionId: string): Promise<{ succe
 
     if (transaction.status === "approved") {
       return { success: false, message: "Transaction already approved" };
+    }
+
+    // Process cart items to get tool IDs
+    const cartItems = Array.isArray(transaction.cart_items) ? transaction.cart_items : [];
+    
+    // We need to map from whatever is in cart (likely tools_catalog ID) to actual tools table ID.
+    const { data: catalogTools } = await supabase.from("tools_catalog").select("id, code");
+    const { data: accessTools } = await supabase.from("tools").select("id, code");
+
+    const subscriptions = [];
+    const now = new Date();
+    const oneYearLater = new Date(now);
+    oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
+
+    for (const item of cartItems) {
+      // item might have tool_id or id, representing tools_catalog.id
+      const catalogId = item.tool_id || item.id;
+      const catalogEntry = catalogTools?.find(c => c.id === catalogId);
+      
+      // If we found the catalog entry, match by code to the access tool
+      let accessToolId = null;
+      if (catalogEntry) {
+        const accessTool = accessTools?.find(t => t.code === catalogEntry.code);
+        if (accessTool) accessToolId = accessTool.id;
+      } else if (item.code) {
+        // Fallback if item has code directly
+        const accessTool = accessTools?.find(t => t.code === item.code);
+        if (accessTool) accessToolId = accessTool.id;
+      }
+
+      if (accessToolId) {
+        subscriptions.push({
+          user_id: transaction.user_id,
+          tool_id: accessToolId,
+          transaction_id: transaction.id,
+          valid_from: now.toISOString(),
+          valid_till: oneYearLater.toISOString(),
+          is_active: true,
+        });
+      }
     }
 
     // Update transaction status
@@ -167,24 +193,10 @@ export const approveTransaction = async (transactionId: string): Promise<{ succe
       return { success: false, message: "Failed to update transaction status" };
     }
 
-    // Create subscriptions for each cart item
-    const now = new Date();
-    const oneYearLater = new Date(now);
-    oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
-
-    const subscriptions = transaction.cart_items?.map((item: any) => ({
-      user_id: transaction.user_id,
-      tool_id: item.tool_id,
-      transaction_id: transactionId,
-      valid_from: now.toISOString(),
-      valid_till: oneYearLater.toISOString(),
-      is_active: true,
-    })) || [];
-
     if (subscriptions.length > 0) {
       const { error: subsError } = await supabase
         .from("subscriptions")
-        .insert(subscriptions);
+        .upsert(subscriptions, { onConflict: 'user_id,tool_id' });
 
       if (subsError) {
         console.error("Error creating subscriptions:", subsError);
