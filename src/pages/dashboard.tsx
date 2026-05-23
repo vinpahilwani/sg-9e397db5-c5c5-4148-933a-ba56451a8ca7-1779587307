@@ -116,7 +116,6 @@ export default function DashboardPage() {
       });
 
       setSubscriptions(validSubs);
-      setActiveTools([...new Set(validSubs.map((s: any) => s.tool_code))]);
     } catch (err: any) {
       console.error("Error loading subscriptions:", err);
       toast({
