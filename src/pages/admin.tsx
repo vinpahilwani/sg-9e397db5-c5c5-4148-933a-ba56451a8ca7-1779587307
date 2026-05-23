@@ -48,7 +48,6 @@ import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import type { Product, License, AdminUser } from "@/types";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
-import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
 import { getAllTools, createTool, updateTool, deleteTool, uploadToolHTML, type Tool } from "@/services/toolsService";
 import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userService";
 import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } from "@/services/settingsService";
@@ -66,7 +65,6 @@ export default function AdminPage() {
   // Data states
   const [products, setProducts] = useState<Product[]>([]);
   const [tools, setTools] = useState<Tool[]>([]);
-  const [licenses, setLicenses] = useState<License[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [users, setUsers] = useState<UserWithLicenses[]>([]);
   const [settings, setSettings] = useState<OrganizationSettings | null>(null);
@@ -79,13 +77,12 @@ export default function AdminPage() {
 
   // Drawer states
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerType, setDrawerType] = useState<"product" | "tool" | "license" | "category" | "admin">("product");
+  const [drawerType, setDrawerType] = useState<"product" | "tool" | "category" | "admin">("product");
   const [editingId, setEditingId] = useState<string | null>(null);
 
   // Form states
   const [productForm, setProductForm] = useState<Partial<Product>>({});
   const [toolForm, setToolForm] = useState<Partial<Tool>>({});
-  const [licenseForm, setLicenseForm] = useState<Partial<License>>({});
   const [categoryForm, setCategoryForm] = useState<Partial<Category>>({});
   const [adminForm, setAdminForm] = useState({ email: "" });
 
@@ -102,11 +99,10 @@ export default function AdminPage() {
   const stats = useMemo(() => ({
     totalUsers: users.length,
     totalTools: tools.length,
-    totalLicenses: licenses.length,
     pendingTransactions: transactions.filter(t => t.status === 'pending').length,
     activeSubscriptions: subscriptions.filter(s => s.is_active && new Date(s.valid_till) >= new Date()).length,
     adminUsers: adminUsers.length,
-  }), [users, tools, licenses, transactions, subscriptions, adminUsers]);
+  }), [users, tools, transactions, subscriptions, adminUsers]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -126,7 +122,6 @@ export default function AdminPage() {
       const [
         productsData,
         toolsData,
-        licensesData,
         adminsData,
         usersData,
         settingsData,
@@ -137,7 +132,6 @@ export default function AdminPage() {
       ] = await Promise.all([
         getAllProducts(),
         getAllTools(),
-        getAllLicenses(),
         loadAdminUsers(),
         getAllUsersWithLicenses(),
         getSettings(),
@@ -149,7 +143,6 @@ export default function AdminPage() {
 
       setProducts(productsData);
       setTools(toolsData);
-      setLicenses(licensesData);
       setAdminUsers(adminsData);
       setUsers(usersData);
       setSettings(settingsData);
@@ -260,9 +253,6 @@ export default function AdminPage() {
         }
         setPendingHTMLFile(null);
         break;
-      case "license":
-        setLicenseForm(item || { status: "active" });
-        break;
       case "category":
         setCategoryForm(item || { is_active: true });
         break;
@@ -279,7 +269,6 @@ export default function AdminPage() {
     setEditingId(null);
     setProductForm({});
     setToolForm({});
-    setLicenseForm({});
     setCategoryForm({});
     setAdminForm({ email: "" });
     setSelectedCategories([]);
@@ -649,7 +638,7 @@ export default function AdminPage() {
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Stats Overview */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="text-xs">Users</CardDescription>
@@ -660,12 +649,6 @@ export default function AdminPage() {
               <CardHeader className="pb-2">
                 <CardDescription className="text-xs">Tools</CardDescription>
                 <CardTitle className="text-2xl">{stats.totalTools}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="text-xs">Licenses</CardDescription>
-                <CardTitle className="text-2xl">{stats.totalLicenses}</CardTitle>
               </CardHeader>
             </Card>
             <Card>
@@ -689,13 +672,12 @@ export default function AdminPage() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full max-w-7xl grid-cols-9 mb-8">
+            <TabsList className="grid w-full max-w-7xl grid-cols-8 mb-8">
               <TabsTrigger value="transactions">Transactions</TabsTrigger>
               <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="tools">Tools</TabsTrigger>
               <TabsTrigger value="products">Products</TabsTrigger>
-              <TabsTrigger value="licenses">Licenses</TabsTrigger>
               <TabsTrigger value="categories">Categories</TabsTrigger>
               <TabsTrigger value="admins">Admin Users</TabsTrigger>
               <TabsTrigger value="settings">Settings</TabsTrigger>
@@ -1034,80 +1016,6 @@ export default function AdminPage() {
               </Card>
             </TabsContent>
 
-            {/* Licenses Tab */}
-            <TabsContent value="licenses">
-              <div className="flex justify-between items-center mb-4">
-                <div>
-                  <h2 className="text-2xl font-bold">License Management</h2>
-                  <p className="text-sm text-muted-foreground">Manually create and manage licenses</p>
-                </div>
-                <Button onClick={() => openDrawer("license")}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add License
-                </Button>
-              </div>
-              <Card>
-                <CardContent className="pt-6">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>License Key</TableHead>
-                        <TableHead>User Email</TableHead>
-                        <TableHead>Tool</TableHead>
-                        <TableHead>Valid Until</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {licenses.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                            No licenses yet
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        licenses.map((license) => {
-                          const tool = tools.find(t => t.code === license.tools);
-                          return (
-                            <TableRow key={license.id}>
-                              <TableCell><code className="text-xs">{license.license_key}</code></TableCell>
-                              <TableCell>{license.email || 'Unassigned'}</TableCell>
-                              <TableCell>
-                                {tool ? (
-                                  <Badge variant="outline">{tool.name}</Badge>
-                                ) : (
-                                  <Badge variant="outline">{license.tools?.toUpperCase() || 'N/A'}</Badge>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {license.valid_till ? new Date(license.valid_till).toLocaleDateString() : 'N/A'}
-                              </TableCell>
-                              <TableCell>
-                                {license.status === 'active' && new Date(license.valid_till) > new Date() && <Badge variant="secondary">Active</Badge>}
-                                {license.status === 'active' && new Date(license.valid_till) <= new Date() && <Badge variant="outline">Expired</Badge>}
-                                {license.status === 'revoked' && <Badge variant="destructive">Revoked</Badge>}
-                              </TableCell>
-                              <TableCell>
-                                <div className="flex gap-1">
-                                  <Button variant="ghost" size="sm" onClick={() => openDrawer("license", license)}>
-                                    <Pencil className="h-4 w-4" />
-                                  </Button>
-                                  <Button variant="ghost" size="sm" onClick={() => handleDeleteLicense(license.id)}>
-                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                  </Button>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })
-                      )}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
             {/* Categories Tab */}
             <TabsContent value="categories">
               <div className="flex justify-between items-center mb-4">
@@ -1328,7 +1236,6 @@ export default function AdminPage() {
               {editingId ? 'Edit' : 'Add'}{' '}
               {drawerType === 'product' && 'Product'}
               {drawerType === 'tool' && 'Tool'}
-              {drawerType === 'license' && 'License'}
               {drawerType === 'category' && 'Category'}
               {drawerType === 'admin' && 'Admin User'}
             </SheetTitle>
@@ -1336,7 +1243,6 @@ export default function AdminPage() {
               {editingId ? 'Update' : 'Create new'}{' '}
               {drawerType === 'product' && 'product listing'}
               {drawerType === 'tool' && 'tool'}
-              {drawerType === 'license' && 'license'}
               {drawerType === 'category' && 'category'}
               {drawerType === 'admin' && 'admin user'}
             </SheetDescription>
@@ -1503,84 +1409,6 @@ export default function AdminPage() {
                 <div className="flex gap-2 pt-4">
                   <Button type="submit" className="flex-1" disabled={uploadingHTML}>
                     {uploadingHTML ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Uploading...</> : (editingId ? 'Update' : 'Create')}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={closeDrawer}>
-                    Cancel
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {/* License Form */}
-            {drawerType === 'license' && (
-              <form onSubmit={handleLicenseSubmit} className="space-y-4">
-                <div>
-                  <Label>License Key *</Label>
-                  <Input
-                    value={licenseForm.license_key || ""}
-                    onChange={(e) => setLicenseForm({ ...licenseForm, license_key: e.target.value })}
-                    placeholder="XXXX-XXXX-XXXX-XXXX"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label>User Email</Label>
-                  <Input
-                    type="email"
-                    value={licenseForm.email || ""}
-                    onChange={(e) => setLicenseForm({ ...licenseForm, email: e.target.value })}
-                    placeholder="user@example.com"
-                  />
-                </div>
-                <div>
-                  <Label>Tool *</Label>
-                  <Select
-                    value={licenseForm.tools || ""}
-                    onValueChange={(value) => setLicenseForm({ ...licenseForm, tools: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select tool" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {tools.map((tool) => (
-                        <SelectItem key={tool.id} value={tool.code}>
-                          {tool.name} ({tool.code})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Select the specific tool this license grants access to
-                  </p>
-                </div>
-                <div>
-                  <Label>Valid Until *</Label>
-                  <Input
-                    type="date"
-                    value={licenseForm.valid_till || ""}
-                    onChange={(e) => setLicenseForm({ ...licenseForm, valid_till: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label>Status *</Label>
-                  <Select
-                    value={licenseForm.status || "active"}
-                    onValueChange={(value) => setLicenseForm({ ...licenseForm, status: value as "active" | "revoked" })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="expired">Expired</SelectItem>
-                      <SelectItem value="revoked">Revoked</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex gap-2 pt-4">
-                  <Button type="submit" className="flex-1">
-                    {editingId ? 'Update' : 'Create'}
                   </Button>
                   <Button type="button" variant="outline" onClick={closeDrawer}>
                     Cancel
