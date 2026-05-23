@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRouter } from "next/router";
+import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
@@ -8,19 +9,18 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, AlertCircle, CheckCircle } from "lucide-react";
+import { Loader2, AlertCircle, Info } from "lucide-react";
 
 export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [licenseKey, setLicenseKey] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { signIn, signUp, user } = useAuth();
   const router = useRouter();
 
-  if (user && user.allowed_tools.length > 0) {
+  if (user) {
     router.push("/dashboard");
     return null;
   }
@@ -45,17 +45,11 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
-    if (!licenseKey) {
-      setError("License key is required for new accounts");
-      setLoading(false);
-      return;
-    }
-
     try {
-      await signUp(email, password, licenseKey);
+      await signUp(email, password);
       router.push("/dashboard");
     } catch (err: any) {
-      setError(err.message || "Failed to create account. Please verify your license key.");
+      setError(err.message || "Failed to create account.");
     } finally {
       setLoading(false);
     }
@@ -70,7 +64,11 @@ export default function LoginPage() {
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-foreground mb-2">PGRT Tools Portal</h1>
+            <Link href="/">
+              <h1 className="text-4xl font-bold text-foreground mb-2 cursor-pointer hover:text-primary transition-colors">
+                PGRT Tools Portal
+              </h1>
+            </Link>
             <p className="text-muted-foreground">Professional tools for your business needs</p>
           </div>
 
@@ -147,6 +145,9 @@ export default function LoginPage() {
                         required
                         disabled={loading}
                       />
+                      <p className="text-xs text-muted-foreground">
+                        Use the same email you provided during payment
+                      </p>
                     </div>
 
                     <div className="space-y-2">
@@ -161,21 +162,8 @@ export default function LoginPage() {
                         disabled={loading}
                         minLength={6}
                       />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="license-key">License Key</Label>
-                      <Input
-                        id="license-key"
-                        type="text"
-                        placeholder="PGRT-XXXX-XXXX-XXXX"
-                        value={licenseKey}
-                        onChange={(e) => setLicenseKey(e.target.value.trim())}
-                        required
-                        disabled={loading}
-                      />
                       <p className="text-xs text-muted-foreground">
-                        Enter the license key you received from Gumroad
+                        Minimum 6 characters
                       </p>
                     </div>
 
@@ -202,19 +190,23 @@ export default function LoginPage() {
 
               <div className="mt-6 pt-6 border-t border-border">
                 <Alert>
-                  <CheckCircle className="h-4 w-4" />
+                  <Info className="h-4 w-4" />
                   <AlertDescription className="text-sm">
-                    New user? Purchase a license from Gumroad first, then create your account here.
+                    <strong>New user?</strong> Browse our tools, pay via UPI, send confirmation to WhatsApp, 
+                    then create your account with the same email you provided during payment.
                   </AlertDescription>
                 </Alert>
               </div>
             </CardContent>
           </Card>
 
-          <div className="text-center mt-6">
-            <a href="/instructions" className="text-sm text-primary hover:underline">
+          <div className="text-center mt-6 space-y-2">
+            <Link href="/" className="block text-sm text-primary hover:underline">
+              ← Back to Home
+            </Link>
+            <Link href="/instructions" className="block text-sm text-muted-foreground hover:text-primary">
               Need help getting started?
-            </a>
+            </Link>
           </div>
         </div>
       </div>
