@@ -221,18 +221,18 @@ export default function DashboardPage() {
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <TabsList className="grid w-full max-w-md grid-cols-3">
-              <TabsTrigger value="tools">Your Tools</TabsTrigger>
+              <TabsTrigger value="tools">My Tools</TabsTrigger>
               <TabsTrigger value="transactions" onClick={() => !transactions.length && loadTransactions()}>
                 Transactions
               </TabsTrigger>
               <TabsTrigger value="profile">Profile</TabsTrigger>
             </TabsList>
 
-            {/* Your Tools Tab */}
+            {/* My Tools Tab */}
             <TabsContent value="tools" className="space-y-8">
               <section>
                 <div className="mb-6">
-                  <h2 className="text-2xl font-bold text-foreground mb-2">Your Tools</h2>
+                  <h2 className="text-2xl font-bold text-foreground mb-2">My Tools</h2>
                   <p className="text-muted-foreground">Active tool subscriptions with expiry dates</p>
                 </div>
 
