@@ -93,12 +93,10 @@ export async function getUserTransactions() {
 
 export async function getAllTransactions() {
   try {
+    // Fetch all transactions
     const { data: transactions, error } = await supabase
       .from("transactions")
-      .select(`
-        *,
-        profiles!transactions_user_id_fkey(email, full_name)
-      `)
+      .select("*")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -106,12 +104,29 @@ export async function getAllTransactions() {
       return { success: false, error: error.message };
     }
 
+    if (!transactions || transactions.length === 0) {
+      return { success: true, data: [] };
+    }
+
+    // Fetch user emails from profiles
+    const userIds = [...new Set(transactions.map(t => t.user_id))];
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, email, full_name")
+      .in("id", userIds);
+
+    // Create a map for quick lookup
+    const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
     // Transform data to include user info
-    const transactionsWithUser = transactions?.map((t: any) => ({
-      ...t,
-      user_email: t.profiles?.email,
-      user_name: t.profiles?.full_name,
-    }));
+    const transactionsWithUser = transactions.map((t: any) => {
+      const profile = profileMap.get(t.user_id);
+      return {
+        ...t,
+        user_email: profile?.email || "Unknown",
+        user_name: profile?.full_name || null,
+      };
+    });
 
     return { success: true, data: transactionsWithUser as TransactionWithUser[] };
   } catch (error: any) {
