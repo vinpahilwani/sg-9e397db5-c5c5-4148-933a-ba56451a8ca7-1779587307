@@ -356,7 +356,7 @@ export default function AdminPage() {
   const handleToolSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const route = `/tools/${toolForm.code}`;
+    const route = `/tools/view/${toolForm.code}`;
     const toolData = { ...toolForm, route };
     
     try {
