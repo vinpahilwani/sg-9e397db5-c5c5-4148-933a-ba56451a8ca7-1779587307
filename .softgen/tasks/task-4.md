@@ -1,9 +1,9 @@
 ---
 title: Tool pages with access gates
-status: todo
+status: done
 priority: high
 type: feature
-tags: [tools, access-control]
+tags: [tools, access]
 created_by: agent
 created_at: 2026-05-23T07:57:45Z
 position: 4

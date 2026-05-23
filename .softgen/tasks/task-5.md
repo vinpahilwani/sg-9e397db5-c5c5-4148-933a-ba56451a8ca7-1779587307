@@ -1,9 +1,9 @@
 ---
 title: Instructions page and integration docs
-status: todo
+status: done
 priority: medium
 type: feature
-tags: [docs, integration]
+tags: [docs, onboarding]
 created_by: agent
 created_at: 2026-05-23T07:57:45Z
 position: 5
