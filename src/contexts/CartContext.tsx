@@ -17,14 +17,19 @@ interface CartContextType {
   clearCart: () => void;
   itemCount: number;
   subtotal: number;
-  gstAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
   totalAmount: number;
+  isGujarat: boolean;
+  setIsGujarat: (isGujarat: boolean) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [isGujarat, setIsGujarat] = useState(true); // Default to Gujarat
 
   // Load cart from localStorage on mount
   useEffect(() => {
@@ -36,12 +41,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
         console.error("Failed to load cart:", e);
       }
     }
+    
+    const savedState = localStorage.getItem("pgrt_user_state");
+    if (savedState) {
+      setIsGujarat(savedState === "gujarat");
+    }
   }, []);
 
   // Save cart to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem("pgrt_cart", JSON.stringify(items));
   }, [items]);
+
+  // Save state preference
+  useEffect(() => {
+    localStorage.setItem("pgrt_user_state", isGujarat ? "gujarat" : "other");
+  }, [isGujarat]);
 
   const addToCart = (item: CartItem) => {
     setItems((prev) => {
@@ -63,11 +78,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const itemCount = items.length;
   const subtotal = items.reduce((sum, item) => sum + (item.is_free ? 0 : item.price), 0);
-  const gstAmount = Math.round(subtotal * 0.18); // 18% GST
-  const totalAmount = subtotal + gstAmount;
+  
+  // Gujarat: CGST 9% + SGST 9% = 18% total
+  // Other states: IGST 18%
+  const cgstAmount = isGujarat ? Math.round(subtotal * 0.09) : 0;
+  const sgstAmount = isGujarat ? Math.round(subtotal * 0.09) : 0;
+  const igstAmount = isGujarat ? 0 : Math.round(subtotal * 0.18);
+  const totalAmount = subtotal + (isGujarat ? cgstAmount + sgstAmount : igstAmount);
 
   return (
-    <CartContext.Provider value={{ items, addToCart, removeFromCart, clearCart, itemCount, subtotal, gstAmount, totalAmount }}>
+    <CartContext.Provider value={{ 
+      items, 
+      addToCart, 
+      removeFromCart, 
+      clearCart, 
+      itemCount, 
+      subtotal, 
+      cgstAmount, 
+      sgstAmount, 
+      igstAmount, 
+      totalAmount,
+      isGujarat,
+      setIsGujarat
+    }}>
       {children}
     </CartContext.Provider>
   );

@@ -19,12 +19,13 @@ import Image from "next/image";
 export default function CheckoutPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { items, subtotal, gstAmount, totalAmount, itemCount, clearCart } = useCart();
+  const { items, subtotal, cgstAmount, sgstAmount, igstAmount, totalAmount, itemCount, isGujarat, setIsGujarat, clearCart } = useCart();
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [transactionId, setTransactionId] = useState("");
   const [paymentProof, setPaymentProof] = useState("");
   const [userGstNumber, setUserGstNumber] = useState("");
+  const [mobile, setMobile] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -48,6 +49,15 @@ export default function CheckoutPage() {
       toast({
         title: "Error",
         description: "Please enter your transaction ID",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!mobile.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter your mobile number",
         variant: "destructive",
       });
       return;
@@ -155,10 +165,23 @@ export default function CheckoutPage() {
                     <span>Subtotal</span>
                     <span>₹{subtotal.toLocaleString("en-IN")}</span>
                   </div>
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>GST (18%)</span>
-                    <span>₹{gstAmount.toLocaleString("en-IN")}</span>
-                  </div>
+                  {isGujarat ? (
+                    <>
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>CGST (9%)</span>
+                        <span>₹{cgstAmount.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>SGST (9%)</span>
+                        <span>₹{sgstAmount.toLocaleString("en-IN")}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex justify-between text-sm text-muted-foreground">
+                      <span>IGST (18%)</span>
+                      <span>₹{igstAmount.toLocaleString("en-IN")}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center pt-2 border-t">
                     <p className="text-lg font-semibold">Total</p>
                     <p className="text-2xl font-bold">₹{totalAmount.toLocaleString("en-IN")}</p>
@@ -211,6 +234,39 @@ export default function CheckoutPage() {
               <Card className="p-6">
                 <h2 className="text-xl font-semibold mb-4">Submit Payment Details</h2>
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="mobile">
+                      Mobile Number <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="mobile"
+                      type="tel"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="state">
+                      State <span className="text-destructive">*</span>
+                    </Label>
+                    <select
+                      id="state"
+                      value={isGujarat ? "gujarat" : "other"}
+                      onChange={(e) => setIsGujarat(e.target.value === "gujarat")}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      required
+                    >
+                      <option value="gujarat">Gujarat</option>
+                      <option value="other">Other State</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                      GST calculation: Gujarat (CGST+SGST), Other states (IGST)
+                    </p>
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="gst-number">
                       GST Number (Optional)
