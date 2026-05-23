@@ -36,6 +36,7 @@ export default function AdminPage() {
   const [settings, setSettings] = useState<OrganizationSettings | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState("transactions");
   const [savingSettings, setSavingSettings] = useState(false);
@@ -83,7 +84,7 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setLoadingData(true);
-    const [productsData, licensesData, toolsData, adminsData, usersData, settingsData, categoriesData, transactionsData] = await Promise.all([
+    const [productsData, licensesData, toolsData, adminsData, usersData, settingsData, categoriesData, transactionsData, subscriptionsData] = await Promise.all([
       getAllProducts(),
       getAllLicenses(),
       getAllTools(),
@@ -92,6 +93,7 @@ export default function AdminPage() {
       getSettings(),
       getAllCategories(),
       getAllTransactions(),
+      loadAllSubscriptions(),
     ]);
     setProducts(productsData);
     setLicenses(licensesData);
@@ -101,7 +103,53 @@ export default function AdminPage() {
     setSettings(settingsData);
     setCategories(categoriesData);
     setTransactions(transactionsData.success && transactionsData.data ? transactionsData.data : []);
+    setSubscriptions(subscriptionsData);
     setLoadingData(false);
+  };
+
+  const loadAllSubscriptions = async () => {
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .select(`
+        id,
+        user_id,
+        tool_id,
+        valid_from,
+        valid_till,
+        is_active,
+        transaction_id,
+        created_at,
+        tools (
+          name,
+          code,
+          category,
+          price
+        )
+      `)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error loading subscriptions:", error);
+      return [];
+    }
+
+    // Get user emails
+    const userIds = [...new Set(data?.map((s: any) => s.user_id) || [])];
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, email")
+      .in("id", userIds);
+
+    const profileMap = new Map(profiles?.map(p => [p.id, p.email]) || []);
+
+    return (data || []).map((sub: any) => ({
+      ...sub,
+      user_email: profileMap.get(sub.user_id) || "Unknown",
+      tool_name: sub.tools?.name || "Unknown Tool",
+      tool_code: sub.tools?.code || "",
+      tool_category: sub.tools?.category || "ca",
+      tool_price: sub.tools?.price || 0,
+    }));
   };
 
   const loadAdminUsers = async (): Promise<AdminUser[]> => {
@@ -829,143 +877,134 @@ export default function AdminPage() {
             <TabsContent value="licenses" className="space-y-4">
               <div className="flex justify-between items-center">
                 <div>
-                  <h2 className="text-2xl font-bold">License Management</h2>
-                  <p className="text-muted-foreground">Create and manage user licenses</p>
+                  <h2 className="text-2xl font-bold">User Subscriptions</h2>
+                  <p className="text-muted-foreground">View all active and expired tool subscriptions</p>
                 </div>
-                <Sheet open={licenseDialogOpen} onOpenChange={setLicenseDialogOpen}>
-                  <SheetTrigger asChild>
-                    <Button onClick={() => openLicenseDialog()}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Create License
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent className="overflow-y-auto">
-                    <SheetHeader>
-                      <SheetTitle>{editingLicense ? "Edit License" : "Create New License"}</SheetTitle>
-                      <SheetDescription>
-                        Manual license activation after payment verification
-                      </SheetDescription>
-                    </SheetHeader>
-                    <form onSubmit={handleLicenseSubmit} className="space-y-4 mt-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="email">User Email</Label>
-                        <Input
-                          id="email"
-                          type="email"
-                          value={licenseForm.email || ""}
-                          onChange={(e) => setLicenseForm({ ...licenseForm, email: e.target.value })}
-                          placeholder="user@example.com"
-                          required
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="tools">Tools (comma-separated)</Label>
-                        <Input
-                          id="tools"
-                          value={licenseForm.tools || ""}
-                          onChange={(e) => setLicenseForm({ ...licenseForm, tools: e.target.value })}
-                          placeholder="ca,hospital"
-                          required
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Enter: ca, hospital, hotel, nri (separated by commas)
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="valid_till">Valid Until</Label>
-                        <Input
-                          id="valid_till"
-                          type="date"
-                          value={licenseForm.valid_till?.split("T")[0] || ""}
-                          onChange={(e) => setLicenseForm({ ...licenseForm, valid_till: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="status">Status</Label>
-                        <Select
-                          value={licenseForm.status}
-                          onValueChange={(value) => setLicenseForm({ ...licenseForm, status: value as "active" | "revoked" })}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select status" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="active">Active</SelectItem>
-                            <SelectItem value="revoked">Revoked</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="license_key">License Key (optional)</Label>
-                        <Input
-                          id="license_key"
-                          value={licenseForm.license_key || ""}
-                          onChange={(e) => setLicenseForm({ ...licenseForm, license_key: e.target.value })}
-                          placeholder="Auto-generated if empty"
-                        />
-                      </div>
-                      <SheetFooter>
-                        <Button type="submit">
-                          {editingLicense ? "Update License" : "Create License"}
-                        </Button>
-                      </SheetFooter>
-                    </form>
-                  </SheetContent>
-                </Sheet>
+                <Button variant="outline" onClick={loadData}>
+                  Refresh
+                </Button>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-4 mb-6">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Total Subscriptions</CardDescription>
+                    <CardTitle className="text-3xl">
+                      {subscriptions.length}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Active</CardDescription>
+                    <CardTitle className="text-3xl text-secondary">
+                      {subscriptions.filter(s => s.is_active && new Date(s.valid_till) >= new Date()).length}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Expired</CardDescription>
+                    <CardTitle className="text-3xl text-muted-foreground">
+                      {subscriptions.filter(s => new Date(s.valid_till) < new Date()).length}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Unique Users</CardDescription>
+                    <CardTitle className="text-3xl">
+                      {new Set(subscriptions.map(s => s.user_id)).size}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
               </div>
 
               <Card>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Tools</TableHead>
-                      <TableHead>Valid Until</TableHead>
+                      <TableHead>User</TableHead>
+                      <TableHead>Tool</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Price</TableHead>
+                      <TableHead>Valid From</TableHead>
+                      <TableHead>Valid Till</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead>Actions</TableHead>
+                      <TableHead>Transaction</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {licenses.map((license) => (
-                      <TableRow key={license.id}>
-                        <TableCell className="font-medium">{license.email}</TableCell>
-                        <TableCell>
-                          {license.tools.split(",").map((tool) => (
-                            <Badge key={tool} variant="outline" className="mr-1">
-                              {tool.trim().toUpperCase()}
-                            </Badge>
-                          ))}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {new Date(license.valid_till).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell>
-                          {license.status === "active" ? (
-                            <Badge variant="secondary">
-                              <CheckCircle className="mr-1 h-3 w-3" />
-                              Active
-                            </Badge>
-                          ) : (
-                            <Badge variant="destructive">Revoked</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {new Date(license.created_at).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-2">
-                            <Button variant="ghost" size="sm" onClick={() => openLicenseDialog(license)}>
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={() => handleDeleteLicense(license.id)}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
+                    {subscriptions.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                          No subscriptions yet
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      subscriptions.map((sub) => {
+                        const isExpired = new Date(sub.valid_till) < new Date();
+                        const daysRemaining = Math.ceil(
+                          (new Date(sub.valid_till).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+                        );
+                        
+                        return (
+                          <TableRow key={sub.id}>
+                            <TableCell className="font-medium">
+                              {sub.user_email}
+                            </TableCell>
+                            <TableCell>
+                              <div>
+                                <p className="font-medium">{sub.tool_name}</p>
+                                <code className="text-xs text-muted-foreground">{sub.tool_code}</code>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{sub.tool_category.toUpperCase()}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              {sub.tool_price === 0 ? (
+                                <span className="text-sm text-muted-foreground">Free</span>
+                              ) : (
+                                <span className="text-sm font-medium">₹{sub.tool_price.toLocaleString('en-IN')}</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {new Date(sub.valid_from).toLocaleDateString('en-IN')}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {new Date(sub.valid_till).toLocaleDateString('en-IN')}
+                              {!isExpired && (
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  {daysRemaining}d remaining
+                                </p>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {isExpired ? (
+                                <Badge variant="outline" className="text-muted-foreground">
+                                  Expired
+                                </Badge>
+                              ) : sub.is_active ? (
+                                <Badge variant="secondary">
+                                  <CheckCircle className="mr-1 h-3 w-3" />
+                                  Active
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline">Inactive</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {sub.transaction_id ? (
+                                <code className="text-xs">{sub.transaction_id.slice(0, 8)}...</code>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">Manual</span>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
                   </TableBody>
                 </Table>
               </Card>
