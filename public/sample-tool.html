@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample PGRT Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #2d3748;
+            margin-bottom: 12px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #718096;
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        button {
+            width: 100%;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result {
+            margin-top: 32px;
+            padding: 24px;
+            background: #f7fafc;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result-title {
+            color: #2d3748;
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+        
+        .result-value {
+            color: #667eea;
+            font-size: 32px;
+            font-weight: 700;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="badge">DEMO TOOL</span>
+        <h1>Sample PGRT Calculator</h1>
+        <p class="subtitle">This is a sample tool interface. Replace with your actual HTML tool.</p>
+        
+        <form id="calculatorForm">
+            <div class="form-group">
+                <label for="amount">Enter Amount (₹)</label>
+                <input type="number" id="amount" placeholder="10000" required min="0" step="0.01">
+            </div>
+            
+            <div class="form-group">
+                <label for="taxRate">Tax Rate (%)</label>
+                <select id="taxRate" required>
+                    <option value="5">5% - Standard Rate</option>
+                    <option value="12">12% - Medium Rate</option>
+                    <option value="18" selected>18% - GST Rate</option>
+                    <option value="28">28% - Luxury Rate</option>
+                </select>
+            </div>
+            
+            <button type="submit">Calculate Tax</button>
+        </form>
+        
+        <div class="result" id="result">
+            <div class="result-title">Total Amount (Incl. Tax)</div>
+            <div class="result-value" id="resultValue">₹0.00</div>
+            <div style="margin-top: 16px; color: #718096; font-size: 14px;">
+                Base Amount: <strong id="baseAmount">₹0</strong><br>
+                Tax Amount: <strong id="taxAmount">₹0</strong>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('calculatorForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const amount = parseFloat(document.getElementById('amount').value);
+            const taxRate = parseFloat(document.getElementById('taxRate').value);
+            
+            const taxAmount = (amount * taxRate) / 100;
+            const total = amount + taxAmount;
+            
+            document.getElementById('baseAmount').textContent = '₹' + amount.toFixed(2);
+            document.getElementById('taxAmount').textContent = '₹' + taxAmount.toFixed(2);
+            document.getElementById('resultValue').textContent = '₹' + total.toFixed(2);
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.classList.add('show');
+        });
+    </script>
+</body>
+</html>
