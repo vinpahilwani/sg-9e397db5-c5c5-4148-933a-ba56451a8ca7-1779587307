@@ -1,19 +1,24 @@
 import { supabase } from "@/lib/supabase";
 
-/**
- * Checks if a user ID is in the admin_users table
- */
 export async function checkIsAdmin(userId: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", userId)
-    .maybeSingle();
+  try {
+    // Direct query - simpler and more reliable
+    const { data, error } = await supabase
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle();
 
-  if (error) {
-    console.error("Error checking admin status:", error);
+    if (error) {
+      console.error("Admin check error:", error);
+      return false;
+    }
+
+    const isAdmin = !!data;
+    console.log("checkIsAdmin result:", { userId, isAdmin, data });
+    return isAdmin;
+  } catch (err) {
+    console.error("Admin check exception:", err);
     return false;
   }
-
-  return !!data;
 }
