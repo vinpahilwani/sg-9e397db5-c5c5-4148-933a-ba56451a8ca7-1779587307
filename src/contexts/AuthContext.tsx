@@ -119,13 +119,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) throw error;
-    await refreshUser();
+    // Don't wait for refreshUser - let auth state change handle it
   };
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    await refreshUser();
+    // Don't wait for refreshUser - let auth state change handle it
   };
 
   const signOut = async () => {
