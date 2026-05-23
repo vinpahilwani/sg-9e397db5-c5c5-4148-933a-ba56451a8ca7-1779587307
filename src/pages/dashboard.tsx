@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ExternalLink, Calendar, AlertCircle, Package, Clock, Loader2, User } from "lucide-react";
+import { ExternalLink, Calendar, AlertCircle, Package, Clock, Loader2, User, FileText, Building2, Hotel, Users, Info, LogOut, Receipt, CheckCircle, XCircle } from "lucide-react";
 import { getUserSubscriptions, type ToolSubscription } from "@/services/subscriptionService";
 import { getUserTransactions, type Transaction } from "@/services/transactionService";
 import { supabase } from "@/lib/supabase";
@@ -177,46 +177,34 @@ export default function DashboardPage() {
     }
   };
 
-  const handleUpdateProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleUpdateProfile = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!user) return;
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        mobile_number: profile.mobile_number,
-        gst_number: profile.gst_number,
-        city: profile.city,
-        state: profile.state,
-      })
-      .eq("id", user.id);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          mobile_number: profileForm.mobile_number,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", user.id);
 
-    if (error) {
-      toast({
-        title: "Error",
-        description: "Failed to update profile",
-        variant: "destructive",
-      });
-    } else {
+      if (error) throw error;
+
       toast({
         title: "Success",
         description: "Profile updated successfully",
       });
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    // Validate GST number if provided
-    if (profileForm.gst_number && !validateGstNumber(profileForm.gst_number)) {
+      setEditingProfile(false);
+      loadProfile();
+    } catch (err: any) {
       toast({
-        title: "Invalid GST Number",
-        description: "GST number must be in format: 22AAAAA0000A1Z5 (15 characters)",
+        title: "Error",
+        description: err.message || "Failed to update profile",
         variant: "destructive",
       });
-      return;
     }
-
-    setIsSavingProfile(true);
   };
 
   if (loading) {
