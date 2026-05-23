@@ -720,13 +720,7 @@ export default function AdminPage() {
                                   variant="default"
                                   onClick={async () => {
                                     if (confirm('Approve this transaction and activate subscriptions?')) {
-                                      const result = await approveTransaction(transaction.id);
-                                      if (result.success) {
-                                        alert('Transaction approved! User subscriptions activated.');
-                                        loadData();
-                                      } else {
-                                        alert('Error: ' + result.message);
-                                      }
+                                      await handleApproveTransaction(transaction.id);
                                     }
                                   }}
                                 >
@@ -740,10 +734,10 @@ export default function AdminPage() {
                                     if (reason !== null) {
                                       const result = await rejectTransaction(transaction.id, reason || undefined);
                                       if (result.success) {
-                                        alert('Transaction rejected.');
+                                        toast({ title: "Success", description: "Transaction rejected." });
                                         loadData();
                                       } else {
-                                        alert('Error: ' + result.message);
+                                        toast({ title: "Error", description: ((result as any).message || (result as any).error || "Failed to reject"), variant: "destructive" });
                                       }
                                     }
                                   }}
