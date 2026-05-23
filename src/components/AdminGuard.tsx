@@ -11,11 +11,16 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
     // Wait for auth to finish loading
     if (loading) return;
 
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+
     console.log("AdminGuard check:", { user: !!user, isAdmin, loading });
 
     // Only redirect if we're certain they're not admin
     // Give admin status time to load (it loads async after login)
-    if (!loading && !isAdmin && user) {
+    if (!isAdmin && user) {
       // Wait a bit for admin status to load
       const timer = setTimeout(() => {
         console.log("AdminGuard timeout - redirecting to dashboard");
@@ -35,11 +40,8 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If not logged in, redirect to login
+  // If not logged in, wait for redirect
   if (!user) {
-    useEffect(() => {
-      router.push("/login");
-    }, []);
     return null;
   }
 
