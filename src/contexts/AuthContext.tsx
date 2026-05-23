@@ -23,7 +23,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser({
         id: authUser.id,
         email: authUser.email,
-        allowed_tools,
+        allowed_tools: allowed_tools as AllowedTool[],
       });
       setIsAdmin(adminStatus);
     } else {
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser({
           id: session.user.id,
           email: session.user.email,
-          allowed_tools,
+          allowed_tools: allowed_tools as AllowedTool[],
         });
         setIsAdmin(adminStatus);
       }
@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser({
           id: session.user.id,
           email: session.user.email,
-          allowed_tools,
+          allowed_tools: allowed_tools as AllowedTool[],
         });
         setIsAdmin(adminStatus);
       } else {
