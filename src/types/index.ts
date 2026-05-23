@@ -1,4 +1,4 @@
-export type AllowedTool = "ca" | "hospital" | "hotel" | "nri";
+export type AllowedTool = "ca" | "hospital" | "hotel" | "nri" | "all";
 export type Category = "ca" | "hospital" | "hotel" | "nri";
 
 // Free tools available to all logged-in users
