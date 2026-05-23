@@ -123,75 +123,81 @@ export async function getAllTransactions() {
   }
 }
 
-export async function approveTransaction(transactionId: string) {
+export const approveTransaction = async (transactionId: string): Promise<{ success: boolean; message: string }> => {
   try {
-    const { data: session } = await supabase.auth.getSession();
-    if (!session.session) {
-      return { success: false, error: "Not authenticated" };
-    }
-
-    // Get transaction details
-    const { data: transaction, error: fetchError } = await supabase
+    // Get transaction with cart items
+    const { data: transaction, error: txError } = await supabase
       .from("transactions")
-      .select("*")
+      .select(`
+        *,
+        cart_items (
+          id,
+          tool_id,
+          quantity,
+          price,
+          tools_catalog (
+            id,
+            name,
+            code,
+            category
+          )
+        )
+      `)
       .eq("id", transactionId)
       .single();
 
-    if (fetchError || !transaction) {
-      return { success: false, error: "Transaction not found" };
+    if (txError || !transaction) {
+      return { success: false, message: "Transaction not found" };
+    }
+
+    if (transaction.status === "approved") {
+      return { success: false, message: "Transaction already approved" };
     }
 
     // Update transaction status
     const { error: updateError } = await supabase
       .from("transactions")
-      .update({
+      .update({ 
         status: "approved",
-        reviewed_by: session.session.user.id,
-        reviewed_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
       })
       .eq("id", transactionId);
 
     if (updateError) {
-      console.error("Approve transaction error:", updateError);
-      return { success: false, error: updateError.message };
+      return { success: false, message: "Failed to update transaction status" };
     }
 
     // Create subscriptions for each cart item
-    const cartItems = transaction.cart_items as CartItem[];
-    const subscriptionPromises = cartItems.map((item) => {
-      const validFrom = new Date();
-      const validTill = new Date();
-      validTill.setFullYear(validTill.getFullYear() + 1); // 1 year subscription
+    const now = new Date();
+    const oneYearLater = new Date(now);
+    oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
 
-      return supabase.from("subscriptions").upsert({
-        user_id: transaction.user_id,
-        tool_id: item.tool_id,
-        valid_from: validFrom.toISOString(),
-        valid_till: validTill.toISOString(),
-        is_active: true,
-        transaction_id: transactionId,
-      }, {
-        onConflict: 'user_id,tool_id'
-      });
-    });
+    const subscriptions = transaction.cart_items?.map((item: any) => ({
+      user_id: transaction.user_id,
+      tool_id: item.tool_id,
+      transaction_id: transactionId,
+      valid_from: now.toISOString(),
+      valid_till: oneYearLater.toISOString(),
+      is_active: true,
+    })) || [];
 
-    const results = await Promise.all(subscriptionPromises);
-    const failed = results.filter((r) => r.error);
+    if (subscriptions.length > 0) {
+      const { error: subsError } = await supabase
+        .from("subscriptions")
+        .insert(subscriptions);
 
-    if (failed.length > 0) {
-      console.error("Some subscriptions failed:", failed);
-      return {
-        success: false,
-        error: `Failed to create ${failed.length} subscription(s): ${failed[0].error?.message}`,
-      };
+      if (subsError) {
+        console.error("Error creating subscriptions:", subsError);
+        return { success: false, message: "Transaction approved but failed to create subscriptions" };
+      }
     }
 
-    return { success: true };
+    return { success: true, message: "Transaction approved and subscriptions created" };
   } catch (error: any) {
-    console.error("Approve transaction error:", error);
-    return { success: false, error: error.message };
+    console.error("Error approving transaction:", error);
+    return { success: false, message: error.message || "Failed to approve transaction" };
   }
-}
+};
 
 export async function rejectTransaction(transactionId: string, reason: string) {
   try {

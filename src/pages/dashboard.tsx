@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Calculator, FileText, Building2, Hotel, Plane, Info, Users, Receipt, LogOut, AlertCircle, Globe, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Loader2, Calculator, FileText, Building2, Hotel, Plane, Info, Users, Receipt, LogOut, AlertCircle, Globe, Clock, CheckCircle, XCircle, Calendar, ExternalLink } from "lucide-react";
 import { getUserSubscriptions, type ToolSubscription } from "@/services/subscriptionService";
 import { getUserTransactions, type Transaction } from "@/services/transactionService";
 import { supabase } from "@/lib/supabase";
@@ -65,17 +65,68 @@ export default function DashboardPage() {
 
   const loadSubscriptions = async () => {
     if (!user) return;
-    console.log("Loading subscriptions for user:", user.id);
-    console.log("Current timestamp:", new Date().toISOString());
+    
     setLoadingSubscriptions(true);
-    
-    // Force fresh fetch by adding cache bust
-    const subs = await getUserSubscriptions(user.id);
-    console.log("Loaded subscriptions:", subs);
-    console.log("Subscriptions count:", subs.length);
-    
-    setSubscriptions(subs);
-    setLoadingSubscriptions(false);
+    try {
+      // Get user's active subscriptions with tool details from tools_catalog
+      const { data: subs, error: subsError } = await supabase
+        .from("subscriptions")
+        .select(`
+          id,
+          tool_id,
+          valid_from,
+          valid_till,
+          is_active,
+          tools_catalog (
+            id,
+            name,
+            code,
+            category,
+            description
+          )
+        `)
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .gte("valid_till", new Date().toISOString())
+        .order("valid_from", { ascending: false });
+
+      if (subsError) throw subsError;
+
+      // Get all tools from tools table for matching
+      const { data: toolsData, error: toolsError } = await supabase
+        .from("tools")
+        .select("*");
+
+      if (toolsError) throw toolsError;
+
+      // Match subscriptions with tools for access
+      const validSubs = (subs || []).map((sub: any) => {
+        const catalogTool = sub.tools_catalog;
+        const accessTool = toolsData?.find((t: any) => t.code === catalogTool?.code);
+        
+        return {
+          ...sub,
+          tool_name: catalogTool?.name || "Unknown Tool",
+          tool_code: catalogTool?.code || "",
+          category: catalogTool?.category || "",
+          description: catalogTool?.description || "",
+          route: accessTool?.route || "",
+          has_access: !!accessTool,
+        };
+      });
+
+      setSubscriptions(validSubs);
+      setActiveTools([...new Set(validSubs.map((s: any) => s.tool_code))]);
+    } catch (err: any) {
+      console.error("Error loading subscriptions:", err);
+      toast({
+        title: "Error",
+        description: "Failed to load your tools",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingSubscriptions(false);
+    }
   };
 
   const loadTransactions = async () => {
@@ -260,69 +311,78 @@ export default function DashboardPage() {
                 </div>
 
                 {loadingSubscriptions ? (
-                  <div className="flex justify-center py-12">
+                  <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                   </div>
-                ) : activeSubscriptions.length === 0 ? (
-                  <>
-                    <Alert className="mb-6">
-                      <AlertCircle className="h-4 w-4" />
-                      <AlertDescription>
-                        You currently have no active tool subscriptions. Browse our catalog and make a purchase to access professional tools.
-                      </AlertDescription>
-                    </Alert>
-                    <Card className="border-dashed">
-                      <CardContent className="py-12 text-center">
-                        <Globe className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-                        <p className="text-muted-foreground mb-4">
-                          No active subscriptions. Subscribe to tools to see them here.
-                        </p>
-                        <Link href="/">
-                          <Button>Browse Tools</Button>
-                        </Link>
-                      </CardContent>
-                    </Card>
-                  </>
-                ) : (
+                ) : subscriptions.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {activeSubscriptions.map((sub) => {
-                      const daysRemaining = getDaysRemaining(sub.valid_till);
-                      const isExpiringSoon = daysRemaining <= 30;
+                    {subscriptions.map((sub: any) => {
+                      const daysRemaining = Math.ceil(
+                        (new Date(sub.valid_till).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+                      );
                       
                       return (
-                        <Card 
-                          key={sub.id}
-                          className="border-border hover:border-primary transition-colors cursor-pointer group"
-                          onClick={() => router.push(getToolHref(sub.tool_category, sub.tool_name))}
-                        >
+                        <Card key={sub.id} className="border-2 hover:border-primary/50 transition-colors">
                           <CardHeader>
-                            <div className="flex justify-between items-start mb-3">
-                              <div className="group-hover:scale-110 transition-transform">
-                                {getCategoryIcon(sub.tool_category)}
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <CardTitle className="text-lg">{sub.tool_name}</CardTitle>
+                                <CardDescription className="mt-1">
+                                  {sub.category?.toUpperCase()}
+                                </CardDescription>
                               </div>
-                              <Badge variant={sub.tool_price === 0 ? "secondary" : "default"}>
-                                {sub.tool_price === 0 ? "Free" : `₹${sub.tool_price}`}
+                              <Badge variant="secondary" className="text-xs">
+                                {daysRemaining}d left
                               </Badge>
                             </div>
-                            <CardTitle className="text-lg">{sub.tool_name}</CardTitle>
                           </CardHeader>
-                          <CardContent className="space-y-3">
-                            <div className="flex items-center gap-2 text-sm">
-                              <Clock className="h-4 w-4 text-muted-foreground" />
-                              <span className={isExpiringSoon ? "text-orange-600 font-medium" : "text-muted-foreground"}>
-                                {isExpiringSoon 
-                                  ? `Expires in ${daysRemaining} days` 
-                                  : `Valid till ${formatExpiryDate(sub.valid_till)}`}
-                              </span>
+                          <CardContent className="space-y-4">
+                            {sub.description && (
+                              <p className="text-sm text-muted-foreground line-clamp-2">
+                                {sub.description}
+                              </p>
+                            )}
+                            
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <Calendar className="h-3 w-3" />
+                              <span>Valid until {new Date(sub.valid_till).toLocaleDateString()}</span>
                             </div>
-                            <Button className="w-full" variant="default">
-                              Access Tool
-                            </Button>
+
+                            {sub.has_access && sub.route ? (
+                              <Button 
+                                className="w-full" 
+                                onClick={() => router.push(sub.route)}
+                              >
+                                <ExternalLink className="mr-2 h-4 w-4" />
+                                Open Tool
+                              </Button>
+                            ) : (
+                              <Button 
+                                className="w-full" 
+                                variant="outline"
+                                disabled
+                              >
+                                Access Not Available
+                              </Button>
+                            )}
                           </CardContent>
                         </Card>
                       );
                     })}
                   </div>
+                ) : (
+                  <Card className="border-2 border-dashed">
+                    <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                      <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">No Active Tools</h3>
+                      <p className="text-muted-foreground mb-6 max-w-md">
+                        You don't have any active tool subscriptions yet. Browse our catalog and make a purchase to get started.
+                      </p>
+                      <Button onClick={() => router.push("/")}>
+                        Browse Tools
+                      </Button>
+                    </CardContent>
+                  </Card>
                 )}
               </section>
 
