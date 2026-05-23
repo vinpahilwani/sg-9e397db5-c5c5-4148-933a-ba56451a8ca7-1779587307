@@ -1,12 +1,10 @@
-import { useEffect, useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
-import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { SEO } from "@/components/SEO";
-import { Navigation } from "@/components/Navigation";
+import { AdminGuard } from "@/components/AdminGuard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,45 +23,32 @@ import {
 } from "@/components/ui/table";
 import { 
   Loader2, 
-  Users, 
-  Package, 
-  DollarSign, 
-  Activity,
   CheckCircle,
   XCircle,
-  Clock,
-  Search,
-  Download,
-  RefreshCcw,
   LogOut,
   Trash2,
   Plus,
   Pencil,
-  AlertCircle,
-  X,
-  Upload,
   FileText
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
-import type { Product, License, AdminUser } from "@/types";
+import type { Product, AdminUser } from "@/types";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
 import { getAllTools, createTool, updateTool, deleteTool, uploadToolHTML, type Tool } from "@/services/toolsService";
 import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userService";
 import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } from "@/services/settingsService";
 import { getAllCategories, createCategory, updateCategory, deleteCategory, getToolCategories, setToolCategories, type Category } from "@/services/categoryService";
 import { getAllTransactions, approveTransaction, rejectTransaction } from "@/services/transactionService";
-import { AdminGuard } from "@/components/AdminGuard";
 
-export default function AdminPage() {
-  const { user, loading: authLoading, signOut, isAdmin } = useAuth();
+function AdminContent() {
+  const { user, signOut } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState("transactions");
 
-  // Data states
   const [products, setProducts] = useState<Product[]>([]);
   const [tools, setTools] = useState<Tool[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
@@ -72,31 +57,24 @@ export default function AdminPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
-
-  // Profiles for admin user email lookup
   const [profiles, setProfiles] = useState<any[]>([]);
 
-  // Drawer states
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerType, setDrawerType] = useState<"product" | "tool" | "category" | "admin">("product");
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Form states
   const [productForm, setProductForm] = useState<Partial<Product>>({});
   const [toolForm, setToolForm] = useState<Partial<Tool>>({});
   const [categoryForm, setCategoryForm] = useState<Partial<Category>>({});
   const [adminForm, setAdminForm] = useState({ email: "" });
 
-  // Tool specific states
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [pendingHTMLFile, setPendingHTMLFile] = useState<File | null>(null);
   const [uploadingHTML, setUploadingHTML] = useState(false);
 
-  // Settings states
   const [savingSettings, setSavingSettings] = useState(false);
   const [uploadingQR, setUploadingQR] = useState(false);
 
-  // Stats calculation
   const stats = useMemo(() => ({
     totalUsers: users.length,
     totalTools: tools.length,
@@ -151,17 +129,15 @@ export default function AdminPage() {
   };
 
   const loadAllProfiles = async () => {
-    console.log("📋 Loading all profiles...");
     const { data, error } = await supabase
       .from("profiles")
       .select("id, email")
       .order("created_at", { ascending: false });
     
     if (error) {
-      console.error("❌ Error loading profiles:", error);
+      console.error("Error loading profiles:", error);
       return [];
     }
-    console.log("✅ Loaded profiles:", data?.length || 0);
     return data || [];
   };
 
@@ -210,21 +186,22 @@ export default function AdminPage() {
   };
 
   const loadAdminUsers = async (): Promise<AdminUser[]> => {
-    console.log("👑 Loading admin users...");
     const { data, error } = await supabase
       .from("admin_users")
       .select("*")
       .order("created_at", { ascending: false });
     
     if (error) {
-      console.error("❌ Error loading admin users:", error);
+      console.error("Error loading admin users:", error);
       return [];
     }
-    console.log("✅ Loaded admin users:", data?.length || 0);
     return data || [];
   };
 
-  // Drawer management
+  useEffect(() => {
+    loadData();
+  }, []);
+
   const openDrawer = (type: typeof drawerType, item?: any) => {
     setDrawerType(type);
     setEditingId(item?.id || null);
@@ -264,29 +241,17 @@ export default function AdminPage() {
     setPendingHTMLFile(null);
   };
 
-  // Transaction handlers
   const handleApproveTransaction = async (transactionId: string) => {
     try {
       const result = await approveTransaction(transactionId);
       if (result.success) {
-        toast({
-          title: "Success",
-          description: result.message,
-        });
+        toast({ title: "Success", description: result.message });
         loadData();
       } else {
-        toast({
-          title: "Error",
-          description: result.message || "Failed to approve transaction",
-          variant: "destructive",
-        });
+        toast({ title: "Error", description: result.message || "Failed to approve transaction", variant: "destructive" });
       }
     } catch (err: any) {
-      toast({
-        title: "Error",
-        description: err.message || "An unexpected error occurred",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: err.message || "An unexpected error occurred", variant: "destructive" });
     }
   };
 
@@ -301,7 +266,6 @@ export default function AdminPage() {
     }
   };
 
-  // Product handlers
   const handleProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -316,11 +280,7 @@ export default function AdminPage() {
       loadData();
     } catch (error) {
       console.error("Error saving product:", error);
-      toast({
-        title: "Error",
-        description: "Failed to save product",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "Failed to save product", variant: "destructive" });
     }
   };
 
@@ -334,7 +294,6 @@ export default function AdminPage() {
     }
   };
 
-  // Tool handlers
   const handleToolSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -371,11 +330,7 @@ export default function AdminPage() {
       }
     } catch (error) {
       console.error("Error saving tool:", error);
-      toast({
-        title: "Error",
-        description: "Failed to save tool",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "Failed to save tool", variant: "destructive" });
     }
   };
 
@@ -389,7 +344,6 @@ export default function AdminPage() {
     }
   };
 
-  // Category handlers
   const handleCategorySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -404,11 +358,7 @@ export default function AdminPage() {
       loadData();
     } catch (error) {
       console.error("Error saving category:", error);
-      toast({
-        title: "Error",
-        description: "Failed to save category",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "Failed to save category", variant: "destructive" });
     }
   };
 
@@ -422,7 +372,6 @@ export default function AdminPage() {
     }
   };
 
-  // Admin user handlers
   const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -433,11 +382,7 @@ export default function AdminPage() {
         .single();
 
       if (!existingUser) {
-        toast({
-          title: "Error",
-          description: "User with this email does not exist",
-          variant: "destructive",
-        });
+        toast({ title: "Error", description: "User with this email does not exist", variant: "destructive" });
         return;
       }
 
@@ -452,11 +397,7 @@ export default function AdminPage() {
       loadData();
     } catch (error: any) {
       console.error("Error adding admin:", error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to add admin user",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error.message || "Failed to add admin user", variant: "destructive" });
     }
   };
 
@@ -474,7 +415,6 @@ export default function AdminPage() {
     }
   };
 
-  // Settings handlers
   const handleSettingsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!settings) return;
@@ -494,11 +434,7 @@ export default function AdminPage() {
     if (success) {
       toast({ title: "Settings saved successfully" });
     } else {
-      toast({
-        title: "Error",
-        description: "Failed to save settings",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "Failed to save settings", variant: "destructive" });
     }
   };
 
@@ -514,59 +450,18 @@ export default function AdminPage() {
       await updateSettings({ qr_code_url: url });
       toast({ title: "QR code uploaded successfully" });
     } else {
-      toast({
-        title: "Error",
-        description: "Failed to upload QR code",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "Failed to upload QR code", variant: "destructive" });
     }
     
     setUploadingQR(false);
   };
 
-  if (authLoading || loadingData) {
+  if (loadingData) {
     return (
-      <>
-        <SEO title="Admin Dashboard - PGRT Tools Portal" />
-        <Navigation />
-        <div className="min-h-screen flex flex-col items-center justify-center">
-          <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-          <p className="text-muted-foreground">Loading admin dashboard...</p>
-        </div>
-      </>
-    );
-  }
-
-  if (!user) {
-    return null;
-  }
-
-  if (!isAdmin) {
-    return (
-      <>
-        <SEO title="Admin - Access Denied" />
-        <div className="min-h-screen bg-background flex items-center justify-center p-4">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <CardTitle className="text-destructive">Access Denied</CardTitle>
-              <CardDescription>
-                You do not have permission to access the admin area.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  Only authorized administrators can access this page.
-                </AlertDescription>
-              </Alert>
-              <Button onClick={() => router.push("/dashboard")} className="w-full">
-                Return to Dashboard
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </>
+      <div className="min-h-screen flex flex-col items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+        <p className="text-muted-foreground">Loading admin dashboard...</p>
+      </div>
     );
   }
 
@@ -577,8 +472,11 @@ export default function AdminPage() {
         <header className="border-b border-border bg-card">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Admin Dashboard</h1>
-              <p className="text-sm text-muted-foreground">{user.email}</p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold text-foreground">Admin Dashboard</h1>
+                <Badge variant="default" className="text-xs">ADMIN</Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">{user?.email}</p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => router.push("/dashboard")}>
@@ -593,7 +491,6 @@ export default function AdminPage() {
         </header>
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Stats Overview */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
             <Card>
               <CardHeader className="pb-2">
@@ -639,7 +536,6 @@ export default function AdminPage() {
               <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
 
-            {/* Transactions Tab */}
             <TabsContent value="transactions">
               <Card>
                 <CardHeader>
@@ -712,20 +608,11 @@ export default function AdminPage() {
               </Card>
             </TabsContent>
 
-            {/* Subscriptions Tab */}
             <TabsContent value="subscriptions">
               <Card>
                 <CardHeader>
                   <CardTitle>All Subscriptions</CardTitle>
-                  <CardDescription>
-                    View active and expired subscriptions
-                    <br/>
-                    <span className="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1 block">
-                      ⚠️ Note: Subscriptions and Licenses may overlap. Subscriptions are created from approved transactions 
-                      and represent yearly tool access. Licenses are the original manual system. Consider migrating to 
-                      a single system or clarifying their distinct roles.
-                    </span>
-                  </CardDescription>
+                  <CardDescription>View active and expired subscriptions</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Table>
@@ -771,7 +658,6 @@ export default function AdminPage() {
               </Card>
             </TabsContent>
 
-            {/* Users Tab */}
             <TabsContent value="users">
               <Card>
                 <CardHeader>
@@ -831,7 +717,6 @@ export default function AdminPage() {
               </Card>
             </TabsContent>
 
-            {/* Tools Tab */}
             <TabsContent value="tools">
               <div className="flex justify-between items-center mb-4">
                 <div>
@@ -911,7 +796,6 @@ export default function AdminPage() {
               </Card>
             </TabsContent>
 
-            {/* Products Tab */}
             <TabsContent value="products">
               <div className="flex justify-between items-center mb-4">
                 <div>
@@ -972,7 +856,6 @@ export default function AdminPage() {
               </Card>
             </TabsContent>
 
-            {/* Categories Tab */}
             <TabsContent value="categories">
               <div className="flex justify-between items-center mb-4">
                 <div>
@@ -1033,7 +916,6 @@ export default function AdminPage() {
               </Card>
             </TabsContent>
 
-            {/* Admin Users Tab */}
             <TabsContent value="admins">
               <div className="flex justify-between items-center mb-4">
                 <div>
@@ -1068,10 +950,6 @@ export default function AdminPage() {
                           const profile = profiles.find(p => p.id === admin.user_id);
                           const email = profile?.email || 'Unknown';
                           
-                          if (email === 'Unknown') {
-                            console.warn("⚠️ No profile found for admin user:", admin.user_id, "Available profiles:", profiles.length);
-                          }
-                          
                           return (
                             <TableRow key={admin.user_id}>
                               <TableCell><code className="text-xs">{admin.user_id}</code></TableCell>
@@ -1092,7 +970,6 @@ export default function AdminPage() {
               </Card>
             </TabsContent>
 
-            {/* Settings Tab */}
             <TabsContent value="settings">
               <Card>
                 <CardHeader>
@@ -1184,7 +1061,6 @@ export default function AdminPage() {
         </main>
       </div>
 
-      {/* 25% Width Right Drawer */}
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
         <SheetContent className="w-[25vw] min-w-[400px] sm:max-w-[25vw] overflow-y-auto">
           <SheetHeader>
@@ -1205,7 +1081,6 @@ export default function AdminPage() {
           </SheetHeader>
 
           <div className="mt-6">
-            {/* Product Form */}
             {drawerType === 'product' && (
               <form onSubmit={handleProductSubmit} className="space-y-4">
                 <div>
@@ -1279,7 +1154,6 @@ export default function AdminPage() {
               </form>
             )}
 
-            {/* Tool Form */}
             {drawerType === 'tool' && (
               <form onSubmit={handleToolSubmit} className="space-y-4">
                 <div>
@@ -1373,7 +1247,6 @@ export default function AdminPage() {
               </form>
             )}
 
-            {/* Category Form */}
             {drawerType === 'category' && (
               <form onSubmit={handleCategorySubmit} className="space-y-4">
                 <div>
@@ -1420,7 +1293,6 @@ export default function AdminPage() {
               </form>
             )}
 
-            {/* Admin User Form */}
             {drawerType === 'admin' && (
               <form onSubmit={handleAdminSubmit} className="space-y-4">
                 <div>
@@ -1450,5 +1322,13 @@ export default function AdminPage() {
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <AdminGuard>
+      <AdminContent />
+    </AdminGuard>
   );
 }
