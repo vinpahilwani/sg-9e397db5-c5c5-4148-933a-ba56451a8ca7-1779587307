@@ -195,6 +195,47 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          license_key: string | null
+          tool_id: string
+          user_id: string
+          valid_from: string
+          valid_till: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          license_key?: string | null
+          tool_id: string
+          user_id: string
+          valid_from?: string
+          valid_till: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          license_key?: string | null
+          tool_id?: string
+          user_id?: string
+          valid_from?: string
+          valid_till?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_tool_id_fkey"
+            columns: ["tool_id"]
+            isOneToOne: false
+            referencedRelation: "tools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tool_categories: {
         Row: {
           category_id: string
