@@ -1,19 +1,34 @@
 import { supabase } from "@/lib/supabase";
 
 export async function getUserAllowedTools(email: string): Promise<string[]> {
+  // Get the current user's ID from the session
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
 
-  const { data } = await supabase
+  // Query active subscriptions for this user
+  const { data, error } = await supabase
     .from("subscriptions")
-    .select("tool_id, tools!inner(code)")
+    .select(`
+      tool_id,
+      tools!inner(code)
+    `)
     .eq("user_id", user.id)
     .eq("is_active", true)
     .gte("valid_till", new Date().toISOString());
 
-  if (!data) return [];
+  if (error) {
+    console.error("Error fetching allowed tools:", error);
+    return [];
+  }
 
-  return [...new Set(data.map((sub: any) => sub.tools?.code).filter(Boolean))];
+  if (!data || data.length === 0) return [];
+
+  // Extract unique tool codes
+  const toolCodes = data
+    .map((sub: any) => sub.tools?.code)
+    .filter(Boolean);
+
+  return [...new Set(toolCodes)];
 }
 
 export async function validateLicenseKey(licenseKey: string): Promise<boolean> {
