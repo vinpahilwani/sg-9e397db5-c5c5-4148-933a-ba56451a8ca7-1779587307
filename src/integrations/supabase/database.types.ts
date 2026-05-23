@@ -233,7 +233,7 @@ export type Database = {
       }
       tools: {
         Row: {
-          category: string
+          category: string | null
           code: string
           created_at: string | null
           description: string | null
@@ -246,7 +246,7 @@ export type Database = {
           route: string
         }
         Insert: {
-          category: string
+          category?: string | null
           code: string
           created_at?: string | null
           description?: string | null
@@ -259,7 +259,7 @@ export type Database = {
           route: string
         }
         Update: {
-          category?: string
+          category?: string | null
           code?: string
           created_at?: string | null
           description?: string | null
@@ -270,6 +270,36 @@ export type Database = {
           is_free?: boolean | null
           name?: string
           route?: string
+        }
+        Relationships: []
+      }
+      tools_catalog: {
+        Row: {
+          code: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          price_excl_gst: number
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          price_excl_gst: number
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          price_excl_gst?: number
         }
         Relationships: []
       }
