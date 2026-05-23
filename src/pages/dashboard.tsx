@@ -3,11 +3,11 @@ import { useRouter } from "next/router";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { SEO } from "@/components/SEO";
+import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, FileText, Building2, Hotel, Users, Globe, LogOut, AlertCircle, Calculator, Receipt } from "lucide-react";
+import { Loader2, Calculator, FileText, Building2, Hotel, Plane, Info } from "lucide-react";
 import type { AllowedTool } from "@/types";
 import { FREE_TOOLS } from "@/types";
 
@@ -79,15 +79,13 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
   const hasLicense = user.allowed_tools.length > 0;
   const availableTools = licensedToolCards.filter(tool => user.allowed_tools.includes(tool.id as AllowedTool));
@@ -103,6 +101,7 @@ export default function DashboardPage() {
         title="Dashboard - PGRT Tools Portal"
         description="Access your professional tools"
       />
+      <Navigation />
       <div className="min-h-screen bg-background">
         <header className="border-b border-border bg-card">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
