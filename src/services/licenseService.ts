@@ -1,8 +1,19 @@
 import { supabase } from "@/lib/supabase";
 
 export async function getUserAllowedTools(email: string): Promise<string[]> {
-  const now = new Date().toISOString();
+  // First get the user's profile ID
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
 
+  if (profileError || !profile) {
+    return [];
+  }
+
+  // Then query their active subscriptions
+  const now = new Date().toISOString();
   const { data: subscriptions, error } = await supabase
     .from("subscriptions")
     .select(`
@@ -11,7 +22,7 @@ export async function getUserAllowedTools(email: string): Promise<string[]> {
         code
       )
     `)
-    .eq("user_id", (await supabase.from("profiles").select("id").eq("email", email).single()).data?.id || "")
+    .eq("user_id", profile.id)
     .eq("is_active", true)
     .gte("valid_till", now);
 
