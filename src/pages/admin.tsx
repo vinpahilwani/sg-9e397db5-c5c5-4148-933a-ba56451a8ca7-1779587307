@@ -43,6 +43,7 @@ export default function AdminPage() {
   const [productForm, setProductForm] = useState<Partial<Product>>({});
   const [productDialogOpen, setProductDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
+  const [productCategoryFilter, setProductCategoryFilter] = useState<string>("all");
 
   // License form state
   const [licenseForm, setLicenseForm] = useState<Partial<License>>({});
@@ -463,134 +464,148 @@ export default function AdminPage() {
                   <h2 className="text-2xl font-bold">Product Management</h2>
                   <p className="text-muted-foreground">Manage product listings and pricing</p>
                 </div>
-                <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button onClick={() => openProductDialog()}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Add Product
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                      <DialogTitle>{editingProduct ? "Edit Product" : "Create New Product"}</DialogTitle>
-                      <DialogDescription>
-                        Fill in the product details below
-                      </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleProductSubmit} className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="product-name">Product Name</Label>
-                        <Input
-                          id="product-name"
-                          value={productForm.title || ""}
-                          onChange={(e) => setProductForm({ ...productForm, title: e.target.value })}
-                          placeholder="CA Tools Bundle"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="product-slug">Product Slug</Label>
-                        <Input
-                          id="product-slug"
-                          value={productForm.slug || ""}
-                          onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })}
-                          placeholder="ca-tools"
-                          required
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Used in URLs and internally (e.g., "ca-tools", "hospital-bundle")
-                        </p>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label>Included Tools</Label>
-                        <div className="border rounded-lg p-4 space-y-2">
-                          {tools
-                            .filter(tool => !tool.is_free)
-                            .map((tool) => {
-                              const isChecked = productForm.tools?.split(',').map(t => t.trim()).includes(tool.code) || false;
-                              return (
-                                <div key={tool.id} className="flex items-center space-x-2">
-                                  <input
-                                    type="checkbox"
-                                    id={`tool-${tool.id}`}
-                                    checked={isChecked}
-                                    onChange={(e) => {
-                                      const currentTools = productForm.tools?.split(',').map(t => t.trim()).filter(t => t) || [];
-                                      let newTools: string[];
-                                      
-                                      if (e.target.checked) {
-                                        newTools = [...currentTools, tool.code];
-                                      } else {
-                                        newTools = currentTools.filter(t => t !== tool.code);
-                                      }
-                                      
-                                      setProductForm({ ...productForm, tools: newTools.join(',') });
-                                    }}
-                                    className="h-4 w-4"
-                                  />
-                                  <Label htmlFor={`tool-${tool.id}`} className="font-normal cursor-pointer">
-                                    {tool.name} ({tool.code})
-                                  </Label>
-                                </div>
-                              );
-                            })}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          Select all tools included in this product offering
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
+                <div className="flex gap-2 items-center">
+                  <Select value={productCategoryFilter} onValueChange={setProductCategoryFilter}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Filter by category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      <SelectItem value="ca">CA</SelectItem>
+                      <SelectItem value="hospital">Hospital</SelectItem>
+                      <SelectItem value="hotel">Hotel</SelectItem>
+                      <SelectItem value="nri">NRI</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button onClick={() => openProductDialog()}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Add Product
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl">
+                      <DialogHeader>
+                        <DialogTitle>{editingProduct ? "Edit Product" : "Create New Product"}</DialogTitle>
+                        <DialogDescription>
+                          Fill in the product details below
+                        </DialogDescription>
+                      </DialogHeader>
+                      <form onSubmit={handleProductSubmit} className="space-y-4">
                         <div className="space-y-2">
-                          <Label htmlFor="product-price">Price Label</Label>
+                          <Label htmlFor="product-name">Product Name</Label>
                           <Input
-                            id="product-price"
-                            value={productForm.price_label || ""}
-                            onChange={(e) => setProductForm({ ...productForm, price_label: e.target.value })}
-                            placeholder="₹5,000 / year"
+                            id="product-name"
+                            value={productForm.title || ""}
+                            onChange={(e) => setProductForm({ ...productForm, title: e.target.value })}
+                            placeholder="CA Tools Bundle"
                             required
                           />
                         </div>
+
                         <div className="space-y-2">
-                          <Label htmlFor="product-category">Category</Label>
-                          <Select
-                            value={productForm.category || "ca"}
-                            onValueChange={(value: any) => setProductForm({ ...productForm, category: value })}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select category" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="ca">CA</SelectItem>
-                              <SelectItem value="hospital">Hospital</SelectItem>
-                              <SelectItem value="hotel">Hotel</SelectItem>
-                              <SelectItem value="nri">NRI</SelectItem>
-                              <SelectItem value="all">All</SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <Label htmlFor="product-slug">Product Slug</Label>
+                          <Input
+                            id="product-slug"
+                            value={productForm.slug || ""}
+                            onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })}
+                            placeholder="ca-tools"
+                            required
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Used in URLs and internally (e.g., "ca-tools", "hospital-bundle")
+                          </p>
                         </div>
-                      </div>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="product-description">Description</Label>
-                        <Textarea
-                          id="product-description"
-                          value={productForm.description || ""}
-                          onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-                          placeholder="Professional tools for Chartered Accountants..."
-                        />
-                      </div>
+                        <div className="space-y-2">
+                          <Label>Included Tools</Label>
+                          <div className="border rounded-lg p-4 space-y-2">
+                            {tools
+                              .filter(tool => !tool.is_free)
+                              .map((tool) => {
+                                const isChecked = productForm.tools?.split(',').map(t => t.trim()).includes(tool.code) || false;
+                                return (
+                                  <div key={tool.id} className="flex items-center space-x-2">
+                                    <input
+                                      type="checkbox"
+                                      id={`tool-${tool.id}`}
+                                      checked={isChecked}
+                                      onChange={(e) => {
+                                        const currentTools = productForm.tools?.split(',').map(t => t.trim()).filter(t => t) || [];
+                                        let newTools: string[];
+                                        
+                                        if (e.target.checked) {
+                                          newTools = [...currentTools, tool.code];
+                                        } else {
+                                          newTools = currentTools.filter(t => t !== tool.code);
+                                        }
+                                        
+                                        setProductForm({ ...productForm, tools: newTools.join(',') });
+                                      }}
+                                      className="h-4 w-4"
+                                    />
+                                    <Label htmlFor={`tool-${tool.id}`} className="font-normal cursor-pointer">
+                                      {tool.name} ({tool.code})
+                                    </Label>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Select all tools included in this product offering
+                          </p>
+                        </div>
 
-                      <DialogFooter>
-                        <Button type="submit">
-                          {editingProduct ? "Update Product" : "Create Product"}
-                        </Button>
-                      </DialogFooter>
-                    </form>
-                  </DialogContent>
-                </Dialog>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="product-price">Price Label</Label>
+                            <Input
+                              id="product-price"
+                              value={productForm.price_label || ""}
+                              onChange={(e) => setProductForm({ ...productForm, price_label: e.target.value })}
+                              placeholder="₹5,000 / year"
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="product-category">Category</Label>
+                            <Select
+                              value={productForm.category || "ca"}
+                              onValueChange={(value: any) => setProductForm({ ...productForm, category: value })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select category" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="ca">CA</SelectItem>
+                                <SelectItem value="hospital">Hospital</SelectItem>
+                                <SelectItem value="hotel">Hotel</SelectItem>
+                                <SelectItem value="nri">NRI</SelectItem>
+                                <SelectItem value="all">All</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="product-description">Description</Label>
+                          <Textarea
+                            id="product-description"
+                            value={productForm.description || ""}
+                            onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
+                            placeholder="Professional tools for Chartered Accountants..."
+                          />
+                        </div>
+
+                        <DialogFooter>
+                          <Button type="submit">
+                            {editingProduct ? "Update Product" : "Create Product"}
+                          </Button>
+                        </DialogFooter>
+                      </form>
+                    </DialogContent>
+                  </Dialog>
+                </div>
               </div>
 
               <Card>
@@ -607,7 +622,9 @@ export default function AdminPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {products.map((product) => (
+                    {products
+                      .filter(product => productCategoryFilter === "all" || product.category === productCategoryFilter)
+                      .map((product) => (
                       <TableRow key={product.id}>
                         <TableCell>
                           <Badge variant="outline">{product.category.toUpperCase()}</Badge>
