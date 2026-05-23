@@ -221,7 +221,7 @@ export default function AdminPage() {
         license_key: s.transaction_id || `sub-${s.id}`,
         tools: s.tools?.code || '',
         valid_till: s.valid_till,
-        status: s.is_active && new Date(s.valid_till) >= now ? 'active' : 'expired',
+        status: (s.is_active && new Date(s.valid_till) >= now ? 'active' : 'revoked') as "active" | "revoked",
         created_at: s.created_at || profile.created_at,
       }));
 
