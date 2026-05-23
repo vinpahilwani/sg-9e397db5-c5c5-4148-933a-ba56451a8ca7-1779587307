@@ -217,29 +217,18 @@ export default function DashboardPage() {
                     <Alert className="mb-6">
                       <AlertCircle className="h-4 w-4" />
                       <AlertDescription>
-                        You currently have no active tool subscriptions. Browse our pages to subscribe to professional tools via UPI payment.
-                        <div className="mt-4 flex gap-3 flex-wrap">
-                          <Link href="/for-ca">
-                            <Button variant="outline" size="sm">For CAs</Button>
-                          </Link>
-                          <Link href="/for-hospitals">
-                            <Button variant="outline" size="sm">For Hospitals</Button>
-                          </Link>
-                          <Link href="/for-hotels">
-                            <Button variant="outline" size="sm">For Hotels</Button>
-                          </Link>
-                          <Link href="/for-nri">
-                            <Button variant="outline" size="sm">For NRIs</Button>
-                          </Link>
-                        </div>
+                        You currently have no active tool subscriptions. Browse our catalog and make a purchase to access professional tools.
                       </AlertDescription>
                     </Alert>
                     <Card className="border-dashed">
                       <CardContent className="py-12 text-center">
                         <Globe className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-                        <p className="text-muted-foreground">
+                        <p className="text-muted-foreground mb-4">
                           No active subscriptions. Subscribe to tools to see them here.
                         </p>
+                        <Link href="/">
+                          <Button>Browse Tools</Button>
+                        </Link>
                       </CardContent>
                     </Card>
                   </>
