@@ -11,6 +11,7 @@ export interface Tool {
   route: string;
   display_order: number;
   created_at: string;
+  html_file_url?: string | null;
 }
 
 /**
