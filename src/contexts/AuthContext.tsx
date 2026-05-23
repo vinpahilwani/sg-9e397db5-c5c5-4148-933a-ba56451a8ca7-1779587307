@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { getUserAllowedTools } from "@/services/licenseService";
 import { checkIsAdmin } from "@/services/adminService";
-import type { User, AuthContextType } from "@/types";
+import type { User, AuthContextType, AllowedTool } from "@/types";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
