@@ -24,10 +24,12 @@ import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } 
 import { getAllCategories, createCategory, updateCategory, deleteCategory, getToolCategories, setToolCategories, type Category } from "@/services/categoryService";
 import { getAllTransactions, approveTransaction, rejectTransaction } from "@/services/transactionService";
 import { supabase } from "@/lib/supabase";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminPage() {
   const { user, loading, signOut, isAdmin } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [licenses, setLicenses] = useState<License[]>([]);
   const [tools, setTools] = useState<Tool[]>([]);
@@ -723,7 +725,7 @@ export default function AdminPage() {
                                         alert('Transaction approved! User subscriptions activated.');
                                         loadData();
                                       } else {
-                                        alert('Error: ' + result.error);
+                                        alert('Error: ' + result.message);
                                       }
                                     }
                                   }}
@@ -741,7 +743,7 @@ export default function AdminPage() {
                                         alert('Transaction rejected.');
                                         loadData();
                                       } else {
-                                        alert('Error: ' + result.error);
+                                        alert('Error: ' + result.message);
                                       }
                                     }
                                   }}
