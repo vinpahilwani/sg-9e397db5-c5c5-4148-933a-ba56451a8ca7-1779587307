@@ -1,23 +1,25 @@
 import { useEffect } from "react";
 import { useRouter } from "next/router";
+import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, FileText, Building2, Hotel, Users, Globe, LogOut, AlertCircle } from "lucide-react";
+import { Loader2, FileText, Building2, Hotel, Users, Globe, LogOut, AlertCircle, Calculator, Receipt } from "lucide-react";
 import type { AllowedTool } from "@/types";
+import { FREE_TOOLS } from "@/types";
 
 interface ToolCardData {
-  id: AllowedTool;
+  id: AllowedTool | string;
   title: string;
   description: string;
   icon: React.ReactNode;
   href: string;
 }
 
-const toolCards: ToolCardData[] = [
+const licensedToolCards: ToolCardData[] = [
   {
     id: "ca",
     title: "Chartered Accountants",
@@ -46,12 +48,22 @@ const toolCards: ToolCardData[] = [
     icon: <Users className="h-12 w-12 text-primary" />,
     href: "/tools/nri",
   },
+];
+
+const freeToolCards: ToolCardData[] = [
   {
-    id: "all",
-    title: "All Tools",
-    description: "Full access to all professional tools",
-    icon: <Globe className="h-12 w-12 text-primary" />,
-    href: "/tools/all",
+    id: "free_gst_calc",
+    title: "GST Calculator",
+    description: "Free GST calculation tool",
+    icon: <Calculator className="h-10 w-10 text-secondary" />,
+    href: "/tools/free-gst",
+  },
+  {
+    id: "free_tds_checker",
+    title: "TDS Checker",
+    description: "Free TDS verification tool",
+    icon: <Receipt className="h-10 w-10 text-secondary" />,
+    href: "/tools/free-tds",
   },
 ];
 
@@ -77,19 +89,8 @@ export default function DashboardPage() {
     return null;
   }
 
-  const hasExpiredLicense = user.allowed_tools.length === 0;
-  const availableTools = user.allowed_tools.includes("all") 
-    ? toolCards 
-    : toolCards.filter(tool => tool.id === "all" || user.allowed_tools.includes(tool.id));
-
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return "N/A";
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
+  const hasLicense = user.allowed_tools.length > 0;
+  const availableTools = licensedToolCards.filter(tool => user.allowed_tools.includes(tool.id as AllowedTool));
 
   const handleSignOut = async () => {
     await signOut();
@@ -116,60 +117,19 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {hasExpiredLicense ? (
-            <Alert variant="destructive" className="mb-8">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                Your license has expired or no valid license found. Please renew via Gumroad to continue accessing tools.
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <div className="mb-8">
-              <Card className="border-secondary bg-secondary/5">
-                <CardHeader>
-                  <CardTitle className="text-secondary">Active License</CardTitle>
-                  <CardDescription>
-                    Your subscription is active and grants access to the following tools
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-muted-foreground">License Key</p>
-                      <p className="font-mono text-sm">{user.license_key || "N/A"}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-muted-foreground">Valid Until</p>
-                      <p className="font-semibold text-secondary">{formatDate(user.license_expiry)}</p>
-                    </div>
-                  </div>
-                  <div className="mt-4">
-                    <p className="text-sm text-muted-foreground mb-2">Allowed Tools</p>
-                    <div className="flex flex-wrap gap-2">
-                      {user.allowed_tools.map((tool) => (
-                        <Badge key={tool} variant="secondary">
-                          {tool.toUpperCase()}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+          {/* Free Tools Section */}
+          <section>
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-foreground mb-2">Free Tools</h2>
+              <p className="text-muted-foreground">Available to all registered users</p>
             </div>
-          )}
 
-          <div className="mb-6">
-            <h2 className="text-3xl font-bold text-foreground mb-2">Your Tools</h2>
-            <p className="text-muted-foreground">Select a tool to get started</p>
-          </div>
-
-          {availableTools.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {availableTools.map((tool) => (
+              {freeToolCards.map((tool) => (
                 <Card 
                   key={tool.id}
-                  className="border-border hover:border-primary transition-colors cursor-pointer group"
+                  className="border-border hover:border-secondary transition-colors cursor-pointer group"
                   onClick={() => router.push(tool.href)}
                 >
                   <CardHeader>
@@ -180,27 +140,84 @@ export default function DashboardPage() {
                     <CardDescription>{tool.description}</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button className="w-full" variant="default">
+                    <Button className="w-full" variant="secondary">
                       Access Tool
                     </Button>
                   </CardContent>
                 </Card>
               ))}
             </div>
-          ) : (
-            <Card className="border-border">
-              <CardContent className="py-12 text-center">
-                <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No Tools Available</h3>
-                <p className="text-muted-foreground mb-6">
-                  Your current license doesn&apos;t include access to any tools. Please contact support or upgrade your license.
-                </p>
-                <Button variant="outline" onClick={() => router.push("/instructions")}>
-                  View Instructions
-                </Button>
-              </CardContent>
-            </Card>
-          )}
+          </section>
+
+          {/* Licensed Tools Section */}
+          <section>
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-foreground mb-2">Licensed Tools</h2>
+              <p className="text-muted-foreground">
+                {hasLicense ? "Your active subscriptions" : "Purchase access to professional tools"}
+              </p>
+            </div>
+
+            {!hasLicense && (
+              <Alert className="mb-6">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  You currently have no active paid tools on this account. You can still use our free tools, 
+                  or visit the category pages to purchase access via UPI payment.
+                  <div className="mt-4 flex gap-3">
+                    <Link href="/for-ca">
+                      <Button variant="outline" size="sm">For CAs</Button>
+                    </Link>
+                    <Link href="/for-hospitals">
+                      <Button variant="outline" size="sm">For Hospitals</Button>
+                    </Link>
+                    <Link href="/for-hotels">
+                      <Button variant="outline" size="sm">For Hotels</Button>
+                    </Link>
+                    <Link href="/for-nri">
+                      <Button variant="outline" size="sm">For NRIs</Button>
+                    </Link>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {hasLicense && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {availableTools.map((tool) => (
+                  <Card 
+                    key={tool.id}
+                    className="border-border hover:border-primary transition-colors cursor-pointer group"
+                    onClick={() => router.push(tool.href)}
+                  >
+                    <CardHeader>
+                      <div className="mb-4 group-hover:scale-110 transition-transform">
+                        {tool.icon}
+                      </div>
+                      <CardTitle className="text-xl">{tool.title}</CardTitle>
+                      <CardDescription>{tool.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <Button className="w-full" variant="default">
+                        Access Tool
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+
+            {!hasLicense && (
+              <Card className="border-dashed">
+                <CardContent className="py-12 text-center">
+                  <Globe className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
+                  <p className="text-muted-foreground">
+                    No licensed tools available. Browse category pages to purchase.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </section>
         </main>
       </div>
     </>

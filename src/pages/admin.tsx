@@ -1,0 +1,545 @@
+import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
+import { useAuth } from "@/contexts/AuthContext";
+import { SEO } from "@/components/SEO";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, Plus, Pencil, Trash2, AlertCircle, CheckCircle, LogOut } from "lucide-react";
+import type { Product, License, Category } from "@/types";
+import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
+import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
+
+export default function AdminPage() {
+  const { user, loading, signOut, isAdmin } = useAuth();
+  const router = useRouter();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [licenses, setLicenses] = useState<License[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
+  const [activeTab, setActiveTab] = useState("products");
+
+  // Product form state
+  const [productForm, setProductForm] = useState<Partial<Product>>({});
+  const [productDialogOpen, setProductDialogOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<string | null>(null);
+
+  // License form state
+  const [licenseForm, setLicenseForm] = useState<Partial<License>>({});
+  const [licenseDialogOpen, setLicenseDialogOpen] = useState(false);
+  const [editingLicense, setEditingLicense] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push("/login");
+    }
+  }, [user, loading, router]);
+
+  useEffect(() => {
+    if (user && isAdmin) {
+      loadData();
+    }
+  }, [user, isAdmin]);
+
+  const loadData = async () => {
+    setLoadingData(true);
+    const [productsData, licensesData] = await Promise.all([
+      getAllProducts(),
+      getAllLicenses(),
+    ]);
+    setProducts(productsData);
+    setLicenses(licensesData);
+    setLoadingData(false);
+  };
+
+  const handleProductSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingProduct) {
+        await updateProduct(editingProduct, productForm);
+      } else {
+        await createProduct(productForm as Omit<Product, "id" | "created_at">);
+      }
+      setProductDialogOpen(false);
+      setProductForm({});
+      setEditingProduct(null);
+      loadData();
+    } catch (error) {
+      console.error("Error saving product:", error);
+    }
+  };
+
+  const handleLicenseSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingLicense) {
+        await updateLicense(editingLicense, licenseForm);
+      } else {
+        await createLicense(licenseForm as Omit<License, "id" | "created_at">);
+      }
+      setLicenseDialogOpen(false);
+      setLicenseForm({});
+      setEditingLicense(null);
+      loadData();
+    } catch (error) {
+      console.error("Error saving license:", error);
+    }
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    if (confirm("Are you sure you want to delete this product?")) {
+      await deleteProduct(id);
+      loadData();
+    }
+  };
+
+  const handleDeleteLicense = async (id: string) => {
+    if (confirm("Are you sure you want to delete this license?")) {
+      await deleteLicense(id);
+      loadData();
+    }
+  };
+
+  const openProductDialog = (product?: Product) => {
+    if (product) {
+      setProductForm(product);
+      setEditingProduct(product.id);
+    } else {
+      setProductForm({ is_active: true, display_order: 0 });
+      setEditingProduct(null);
+    }
+    setProductDialogOpen(true);
+  };
+
+  const openLicenseDialog = (license?: License) => {
+    if (license) {
+      setLicenseForm(license);
+      setEditingLicense(license.id);
+    } else {
+      const oneYearFromNow = new Date();
+      oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
+      setLicenseForm({
+        status: "active",
+        valid_till: oneYearFromNow.toISOString().split("T")[0],
+      });
+      setEditingLicense(null);
+    }
+    setLicenseDialogOpen(true);
+  };
+
+  if (loading || loadingData) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  if (!isAdmin) {
+    return (
+      <>
+        <SEO title="Admin - Access Denied" />
+        <div className="min-h-screen bg-background flex items-center justify-center p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle className="text-destructive">Access Denied</CardTitle>
+              <CardDescription>
+                You do not have permission to access the admin area.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  Only authorized administrators can access this page.
+                </AlertDescription>
+              </Alert>
+              <Button onClick={() => router.push("/dashboard")} className="w-full">
+                Return to Dashboard
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SEO title="Admin - PGRT Tools Portal" />
+      <div className="min-h-screen bg-background">
+        <header className="border-b border-border bg-card">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Admin Dashboard</h1>
+              <p className="text-sm text-muted-foreground">{user.email}</p>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => router.push("/dashboard")}>
+                Back to Dashboard
+              </Button>
+              <Button variant="outline" onClick={async () => { await signOut(); router.push("/login"); }}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Sign Out
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full max-w-md grid-cols-2 mb-8">
+              <TabsTrigger value="products">Products</TabsTrigger>
+              <TabsTrigger value="licenses">Licenses</TabsTrigger>
+            </TabsList>
+
+            {/* Products Tab */}
+            <TabsContent value="products" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">Product Management</h2>
+                  <p className="text-muted-foreground">Manage product listings and pricing</p>
+                </div>
+                <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button onClick={() => openProductDialog()}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Product
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                      <DialogTitle>{editingProduct ? "Edit Product" : "Create New Product"}</DialogTitle>
+                      <DialogDescription>
+                        Fill in the product details below
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleProductSubmit} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="category">Category</Label>
+                          <Select
+                            value={productForm.category}
+                            onValueChange={(value) => setProductForm({ ...productForm, category: value as Category })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="ca">CA</SelectItem>
+                              <SelectItem value="hospital">Hospital</SelectItem>
+                              <SelectItem value="hotel">Hotel</SelectItem>
+                              <SelectItem value="nri">NRI</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="slug">Slug</Label>
+                          <Input
+                            id="slug"
+                            value={productForm.slug || ""}
+                            onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })}
+                            placeholder="pgrt-ca-1y"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="title">Title</Label>
+                        <Input
+                          id="title"
+                          value={productForm.title || ""}
+                          onChange={(e) => setProductForm({ ...productForm, title: e.target.value })}
+                          placeholder="PGRT CA Tools – 1 Year"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="description">Description</Label>
+                        <Textarea
+                          id="description"
+                          value={productForm.description || ""}
+                          onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
+                          placeholder="Marketing description..."
+                          rows={3}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="tools">Tools (comma-separated)</Label>
+                          <Input
+                            id="tools"
+                            value={productForm.tools || ""}
+                            onChange={(e) => setProductForm({ ...productForm, tools: e.target.value })}
+                            placeholder="ca or ca,hospital"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="price_label">Price Label</Label>
+                          <Input
+                            id="price_label"
+                            value={productForm.price_label || ""}
+                            onChange={(e) => setProductForm({ ...productForm, price_label: e.target.value })}
+                            placeholder="₹3,999 / year"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="display_order">Display Order</Label>
+                          <Input
+                            id="display_order"
+                            type="number"
+                            value={productForm.display_order || 0}
+                            onChange={(e) => setProductForm({ ...productForm, display_order: parseInt(e.target.value) })}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="is_active">Active</Label>
+                          <Select
+                            value={productForm.is_active ? "true" : "false"}
+                            onValueChange={(value) => setProductForm({ ...productForm, is_active: value === "true" })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="true">Active</SelectItem>
+                              <SelectItem value="false">Inactive</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="gumroad_url">Gumroad URL (optional)</Label>
+                        <Input
+                          id="gumroad_url"
+                          value={productForm.gumroad_url || ""}
+                          onChange={(e) => setProductForm({ ...productForm, gumroad_url: e.target.value })}
+                          placeholder="https://..."
+                        />
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit">
+                          {editingProduct ? "Update Product" : "Create Product"}
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Slug</TableHead>
+                      <TableHead>Tools</TableHead>
+                      <TableHead>Price</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {products.map((product) => (
+                      <TableRow key={product.id}>
+                        <TableCell>
+                          <Badge variant="outline">{product.category.toUpperCase()}</Badge>
+                        </TableCell>
+                        <TableCell className="font-medium">{product.title}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{product.slug}</TableCell>
+                        <TableCell className="text-sm">{product.tools}</TableCell>
+                        <TableCell>{product.price_label}</TableCell>
+                        <TableCell>
+                          {product.is_active ? (
+                            <Badge variant="secondary">
+                              <CheckCircle className="mr-1 h-3 w-3" />
+                              Active
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline">Inactive</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button variant="ghost" size="sm" onClick={() => openProductDialog(product)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => handleDeleteProduct(product.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            </TabsContent>
+
+            {/* Licenses Tab */}
+            <TabsContent value="licenses" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">License Management</h2>
+                  <p className="text-muted-foreground">Create and manage user licenses</p>
+                </div>
+                <Dialog open={licenseDialogOpen} onOpenChange={setLicenseDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button onClick={() => openLicenseDialog()}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create License
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>{editingLicense ? "Edit License" : "Create New License"}</DialogTitle>
+                      <DialogDescription>
+                        Manual license activation after payment verification
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleLicenseSubmit} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="email">User Email</Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={licenseForm.email || ""}
+                          onChange={(e) => setLicenseForm({ ...licenseForm, email: e.target.value })}
+                          placeholder="user@example.com"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="tools">Tools (comma-separated)</Label>
+                        <Input
+                          id="tools"
+                          value={licenseForm.tools || ""}
+                          onChange={(e) => setLicenseForm({ ...licenseForm, tools: e.target.value })}
+                          placeholder="ca,hospital"
+                          required
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Enter: ca, hospital, hotel, nri (separated by commas)
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="valid_till">Valid Until</Label>
+                        <Input
+                          id="valid_till"
+                          type="date"
+                          value={licenseForm.valid_till?.split("T")[0] || ""}
+                          onChange={(e) => setLicenseForm({ ...licenseForm, valid_till: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="status">Status</Label>
+                        <Select
+                          value={licenseForm.status}
+                          onValueChange={(value) => setLicenseForm({ ...licenseForm, status: value as "active" | "revoked" })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="revoked">Revoked</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="license_key">License Key (optional)</Label>
+                        <Input
+                          id="license_key"
+                          value={licenseForm.license_key || ""}
+                          onChange={(e) => setLicenseForm({ ...licenseForm, license_key: e.target.value })}
+                          placeholder="Auto-generated if empty"
+                        />
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit">
+                          {editingLicense ? "Update License" : "Create License"}
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Tools</TableHead>
+                      <TableHead>Valid Until</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {licenses.map((license) => (
+                      <TableRow key={license.id}>
+                        <TableCell className="font-medium">{license.email}</TableCell>
+                        <TableCell>
+                          {license.tools.split(",").map((tool) => (
+                            <Badge key={tool} variant="outline" className="mr-1">
+                              {tool.trim().toUpperCase()}
+                            </Badge>
+                          ))}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {new Date(license.valid_till).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>
+                          {license.status === "active" ? (
+                            <Badge variant="secondary">
+                              <CheckCircle className="mr-1 h-3 w-3" />
+                              Active
+                            </Badge>
+                          ) : (
+                            <Badge variant="destructive">Revoked</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {new Date(license.created_at).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button variant="ghost" size="sm" onClick={() => openLicenseDialog(license)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => handleDeleteLicense(license.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </main>
+      </div>
+    </>
+  );
+}

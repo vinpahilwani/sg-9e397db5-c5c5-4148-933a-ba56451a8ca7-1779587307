@@ -1,11 +1,11 @@
 ---
 title: Manual license management in admin area
-status: in_progress
+status: done
 priority: urgent
 type: feature
 tags: [admin, licenses]
 created_by: agent
-created_at: 2026-05-23T08:42:15Z
+created_at: 2026-05-23T08:54:04Z
 position: 10
 ---
 

@@ -1,11 +1,11 @@
 ---
 title: Update category pages for UPI/QR payment flow
-status: todo
+status: done
 priority: high
 type: feature
-tags: [payment, ui]
+tags: [payment, category-pages]
 created_by: agent
-created_at: 2026-05-23T08:42:15Z
+created_at: 2026-05-23T08:54:04Z
 position: 11
 ---
 
