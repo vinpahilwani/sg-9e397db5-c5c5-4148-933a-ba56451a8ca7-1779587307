@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -202,6 +202,7 @@ export type Database = {
           is_active: boolean | null
           license_key: string | null
           tool_id: string
+          transaction_id: string | null
           user_id: string
           valid_from: string
           valid_till: string
@@ -212,6 +213,7 @@ export type Database = {
           is_active?: boolean | null
           license_key?: string | null
           tool_id: string
+          transaction_id?: string | null
           user_id: string
           valid_from?: string
           valid_till: string
@@ -222,6 +224,7 @@ export type Database = {
           is_active?: boolean | null
           license_key?: string | null
           tool_id?: string
+          transaction_id?: string | null
           user_id?: string
           valid_from?: string
           valid_till?: string
@@ -232,6 +235,13 @@ export type Database = {
             columns: ["tool_id"]
             isOneToOne: false
             referencedRelation: "tools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
         ]
@@ -344,6 +354,54 @@ export type Database = {
           is_active?: boolean | null
           name?: string
           price_excl_gst?: number
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          amount: number
+          cart_items: Json
+          created_at: string | null
+          id: string
+          payment_method: string
+          payment_proof_url: string | null
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          transaction_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          cart_items: Json
+          created_at?: string | null
+          id?: string
+          payment_method?: string
+          payment_proof_url?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          transaction_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          cart_items?: Json
+          created_at?: string | null
+          id?: string
+          payment_method?: string
+          payment_proof_url?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          transaction_id?: string
+          updated_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }

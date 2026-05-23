@@ -1,67 +1,66 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
-import { LogOut, LayoutDashboard, Shield } from "lucide-react";
+import { useCart } from "@/contexts/CartContext";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { LogOut, ShoppingCart } from "lucide-react";
 
 export function Navigation() {
-  const { user, signOut, isAdmin } = useAuth();
+  const { user, signOut } = useAuth();
+  const { itemCount } = useCart();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    await signOut();
+    router.push("/login");
+  };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center justify-between">
-        <Link href="/" className="flex items-center space-x-2">
-          <span className="text-xl font-bold text-primary">PGRT Tools Portal</span>
-        </Link>
-        
-        <nav className="flex items-center gap-6">
-          <Link href="/for-ca" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-            For CAs
-          </Link>
-          <Link href="/for-hospitals" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-            For Hospitals
-          </Link>
-          <Link href="/for-hotels" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-            For Hotels
-          </Link>
-          <Link href="/for-nri" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-            For NRIs
+    <nav className="border-b border-border bg-card">
+      <div className="container mx-auto px-4">
+        <div className="flex h-16 items-center justify-between">
+          <Link href="/" className="text-xl font-bold">
+            PGRT Tools
           </Link>
           
-          <div className="flex items-center gap-2 border-l pl-6">
+          <div className="flex items-center gap-4">
             {user ? (
               <>
                 <Link href="/dashboard">
-                  <Button variant="ghost" size="sm">
-                    <LayoutDashboard className="h-4 w-4 mr-2" />
-                    Dashboard
+                  <Button variant="ghost">Dashboard</Button>
+                </Link>
+                <Link href="/cart" className="relative">
+                  <Button variant="ghost" size="icon">
+                    <ShoppingCart className="h-5 w-5" />
+                    {itemCount > 0 && (
+                      <Badge 
+                        variant="destructive" 
+                        className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+                      >
+                        {itemCount}
+                      </Badge>
+                    )}
                   </Button>
                 </Link>
-                {isAdmin && (
-                  <Link href="/admin">
-                    <Button variant="ghost" size="sm">
-                      <Shield className="h-4 w-4 mr-2" />
-                      Admin
-                    </Button>
-                  </Link>
-                )}
-                <Button variant="ghost" size="sm" onClick={() => signOut()}>
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
+                <Button variant="ghost" onClick={handleSignOut}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign Out
                 </Button>
               </>
             ) : (
               <>
                 <Link href="/login">
-                  <Button variant="ghost" size="sm">Login</Button>
+                  <Button variant="ghost">Login</Button>
                 </Link>
                 <Link href="/signup">
-                  <Button size="sm">Sign Up</Button>
+                  <Button>Sign Up</Button>
                 </Link>
               </>
             )}
           </div>
-        </nav>
+        </div>
       </div>
-    </header>
+    </nav>
   );
 }
