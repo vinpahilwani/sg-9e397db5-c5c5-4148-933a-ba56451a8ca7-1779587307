@@ -243,7 +243,7 @@ export default function DashboardPage() {
                 <div className="mb-6 flex justify-between items-center">
                   <div>
                     <h2 className="text-2xl font-bold text-foreground mb-2">My Tools</h2>
-                    <p className="text-muted-foreground">Active tool subscriptions with expiry dates</p>
+                    <p className="text-muted-foreground">Active subscriptions from approved transactions</p>
                   </div>
                   <Button 
                     variant="outline" 

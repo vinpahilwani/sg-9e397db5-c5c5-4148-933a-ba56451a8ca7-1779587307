@@ -89,7 +89,7 @@ export default function AdminPage() {
       getAllLicenses(),
       getAllTools(),
       loadAdminUsers(),
-      getAllUsersWithLicenses(),
+      loadUsersWithSubscriptions(),
       getSettings(),
       getAllCategories(),
       getAllTransactions(),
@@ -163,6 +163,74 @@ export default function AdminPage() {
       return [];
     }
     return data || [];
+  };
+
+  const loadUsersWithSubscriptions = async (): Promise<UserWithLicenses[]> => {
+    // Get all profiles
+    const { data: profiles, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, email, mobile_number, created_at")
+      .order("created_at", { ascending: false });
+
+    if (profilesError || !profiles) {
+      console.error("Error loading profiles:", profilesError);
+      return [];
+    }
+
+    // Get all subscriptions with tool details
+    const { data: subscriptions, error: subsError } = await supabase
+      .from("subscriptions")
+      .select(`
+        id,
+        user_id,
+        tool_id,
+        valid_from,
+        valid_till,
+        is_active,
+        transaction_id,
+        tools (
+          name,
+          code,
+          category,
+          price
+        )
+      `);
+
+    if (subsError) {
+      console.error("Error loading subscriptions:", subsError);
+      return [];
+    }
+
+    const now = new Date();
+
+    // Map users with their subscriptions
+    return profiles.map(profile => {
+      const userSubs = subscriptions?.filter((s: any) => s.user_id === profile.id) || [];
+      
+      const activeSubs = userSubs.filter((s: any) => 
+        s.is_active && new Date(s.valid_till) >= now
+      );
+
+      const activeTools = [...new Set(activeSubs.map((s: any) => s.tools?.code || ''))].filter(Boolean);
+
+      // Convert subscriptions to license format for display compatibility
+      const licenses = userSubs.map((s: any) => ({
+        id: s.id,
+        tools: s.tools?.code || '',
+        valid_till: s.valid_till,
+        status: s.is_active && new Date(s.valid_till) >= now ? 'active' : 'expired',
+      }));
+
+      return {
+        id: profile.id,
+        email: profile.email,
+        mobile_number: profile.mobile_number,
+        created_at: profile.created_at,
+        active_tools: activeTools,
+        licenses: licenses,
+        has_active_license: activeSubs.length > 0,
+      };
+    }).filter(user => user.licenses.length > 0); // Only show users with at least one subscription
   };
 
   const handleAddAdmin = async (e: React.FormEvent) => {
@@ -1076,7 +1144,7 @@ export default function AdminPage() {
                               <div className="space-y-2">
                                 {userWithLicenses.licenses.map((license) => {
                                   const isExpired = new Date(license.valid_till) < new Date();
-                                  const isRevoked = license.status === "revoked";
+                                  const isActive = license.status === "active";
                                   const daysRemaining = Math.ceil(
                                     (new Date(license.valid_till).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
                                   );
@@ -1087,9 +1155,7 @@ export default function AdminPage() {
                                         <span className="font-mono text-xs">
                                           {license.tools}
                                         </span>
-                                        {isRevoked ? (
-                                          <Badge variant="destructive" className="text-xs">Revoked</Badge>
-                                        ) : isExpired ? (
+                                        {!isActive || isExpired ? (
                                           <Badge variant="outline" className="text-xs">Expired</Badge>
                                         ) : (
                                           <Badge variant="secondary" className="text-xs">
@@ -1124,10 +1190,9 @@ export default function AdminPage() {
                                 size="sm"
                                 onClick={() => {
                                   setActiveTab("licenses");
-                                  // Filter licenses table to show this user's licenses
                                 }}
                               >
-                                View Licenses
+                                View Details
                               </Button>
                             </TableCell>
                           </TableRow>
