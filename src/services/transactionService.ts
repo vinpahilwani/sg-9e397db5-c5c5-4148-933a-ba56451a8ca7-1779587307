@@ -159,15 +159,16 @@ export async function approveTransaction(transactionId: string) {
     // Create subscriptions for each cart item
     const cartItems = transaction.cart_items as CartItem[];
     const subscriptionPromises = cartItems.map((item) => {
-      const expiryDate = new Date();
-      expiryDate.setFullYear(expiryDate.getFullYear() + 1); // 1 year subscription
+      const validFrom = new Date();
+      const validTill = new Date();
+      validTill.setFullYear(validTill.getFullYear() + 1); // 1 year subscription
 
       return supabase.from("subscriptions").insert({
         user_id: transaction.user_id,
         tool_id: item.tool_id,
-        expires_at: expiryDate.toISOString(),
+        valid_from: validFrom.toISOString(),
+        valid_till: validTill.toISOString(),
         is_active: true,
-        transaction_id: transactionId,
       });
     });
 
