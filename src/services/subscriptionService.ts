@@ -55,7 +55,7 @@ export async function getUserSubscriptions(userId: string): Promise<ToolSubscrip
       id: sub.id,
       tool_id: sub.tool_id,
       tool_name: sub.tools.name,
-      tool_category: sub.tools.category,
+      tool_category: sub.tools.category || 'ca', // Fallback to 'ca' if category is null
       tool_price: sub.tools.price,
       valid_from: sub.valid_from,
       valid_till: sub.valid_till,
