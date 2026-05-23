@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-empty-object-type */
+ 
 export type Json =
   | string
   | number
@@ -172,6 +172,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           display_order: number | null
+          html_file_url: string | null
           id: string
           is_active: boolean | null
           is_free: boolean | null
@@ -184,6 +185,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           display_order?: number | null
+          html_file_url?: string | null
           id?: string
           is_active?: boolean | null
           is_free?: boolean | null
@@ -196,6 +198,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           display_order?: number | null
+          html_file_url?: string | null
           id?: string
           is_active?: boolean | null
           is_free?: boolean | null

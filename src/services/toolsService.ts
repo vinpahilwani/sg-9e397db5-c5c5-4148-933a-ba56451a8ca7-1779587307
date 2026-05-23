@@ -106,15 +106,42 @@ export async function updateTool(id: string, updates: Partial<Tool>): Promise<bo
  * Delete a tool
  */
 export async function deleteTool(id: string): Promise<boolean> {
-  const { error } = await supabase
-    .from("tools")
-    .delete()
-    .eq("id", id);
+  try {
+    const { error } = await supabase
+      .from("tools")
+      .delete()
+      .eq("id", id);
 
-  if (error) {
+    if (error) throw error;
+    return true;
+  } catch (error) {
     console.error("Error deleting tool:", error);
     return false;
   }
+}
 
-  return true;
+export async function uploadToolHTML(file: File, toolCode: string): Promise<string | null> {
+  try {
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${toolCode}-${Date.now()}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    const { data, error } = await supabase.storage
+      .from("tool-files")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: true,
+      });
+
+    if (error) throw error;
+
+    const { data: urlData } = supabase.storage
+      .from("tool-files")
+      .getPublicUrl(filePath);
+
+    return urlData.publicUrl;
+  } catch (error) {
+    console.error("Error uploading HTML file:", error);
+    return null;
+  }
 }

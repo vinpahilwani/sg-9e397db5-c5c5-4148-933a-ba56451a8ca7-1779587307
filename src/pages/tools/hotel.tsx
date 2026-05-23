@@ -1,41 +1,68 @@
-import { ToolAccessGuard } from "@/components/ToolAccessGuard";
-import { SEO } from "@/components/SEO";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Hotel } from "lucide-react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
+import { Navigation } from "@/components/Navigation";
+import { ToolAccessGuard } from "@/components/ToolAccessGuard";
+import { useAuth } from "@/contexts/AuthContext";
+import { SEO } from "@/components/SEO";
+import { Loader2 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export default function HotelToolPage() {
+  const { user } = useAuth();
   const router = useRouter();
+  const [htmlContent, setHtmlContent] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadToolHTML();
+  }, []);
+
+  async function loadToolHTML() {
+    try {
+      const { data: tool } = await supabase
+        .from("tools")
+        .select("html_file_url")
+        .eq("code", "hotel")
+        .single();
+
+      if (tool?.html_file_url) {
+        const response = await fetch(tool.html_file_url);
+        const html = await response.text();
+        setHtmlContent(html);
+      }
+    } catch (error) {
+      console.error("Error loading tool HTML:", error);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
-    <ToolAccessGuard requiredTool="hotel">
+    <>
       <SEO title="Hotel Tools - PGRT Tools Portal" />
-      <div className="min-h-screen bg-background">
-        <header className="border-b border-border bg-card">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => router.push("/dashboard")}>
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex items-center gap-2">
-              <Hotel className="h-5 w-5 text-primary" />
-              <h1 className="text-xl font-bold text-foreground">Hotel Management Tools</h1>
-            </div>
+      <Navigation />
+      <ToolAccessGuard requiredTools={["hotel", "all"]}>
+        <main className="min-h-screen bg-background">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : htmlContent ? (
+              <div 
+                className="tool-content"
+                dangerouslySetInnerHTML={{ __html: htmlContent }}
+              />
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">
+                  Tool content not available yet. Please contact admin.
+                </p>
+              </div>
+            )}
           </div>
-        </header>
-
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <Card className="border-border min-h-[600px] flex items-center justify-center bg-muted/20">
-            <CardContent className="text-center p-12">
-              <h2 className="text-2xl font-bold mb-4">HTML Tool Placeholder</h2>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                This is where the Hotel-focused HTML tool interface will go. As the administrator, 
-                you can update this component (`src/pages/tools/hotel.tsx`) with your actual tool logic.
-              </p>
-            </CardContent>
-          </Card>
         </main>
-      </div>
-    </ToolAccessGuard>
+      </ToolAccessGuard>
+    </>
   );
 }

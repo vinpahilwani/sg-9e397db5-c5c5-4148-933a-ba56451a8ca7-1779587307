@@ -18,7 +18,7 @@ import { Loader2, Plus, Pencil, Trash2, AlertCircle, CheckCircle, LogOut, Shield
 import type { Product, License, Category, AdminUser } from "@/types";
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from "@/services/productService";
 import { getAllLicenses, createLicense, updateLicense, deleteLicense } from "@/services/adminLicenseService";
-import { getAllTools, createTool, updateTool, deleteTool, type Tool } from "@/services/toolsService";
+import { getAllTools, createTool, updateTool, deleteTool, uploadToolHTML, type Tool } from "@/services/toolsService";
 import { getAllUsersWithLicenses, type UserWithLicenses } from "@/services/userService";
 import { getSettings, updateSettings, uploadQRCode, type OrganizationSettings } from "@/services/settingsService";
 import { supabase } from "@/lib/supabase";
@@ -51,6 +51,7 @@ export default function AdminPage() {
   const [toolForm, setToolForm] = useState<Partial<Tool>>({});
   const [toolDialogOpen, setToolDialogOpen] = useState(false);
   const [editingTool, setEditingTool] = useState<string | null>(null);
+  const [uploadingHTML, setUploadingHTML] = useState(false);
 
   // Admin user form state
   const [adminForm, setAdminForm] = useState({ email: "" });
@@ -138,6 +139,31 @@ export default function AdminPage() {
         console.error("Error deleting admin:", error);
       }
     }
+  };
+
+  const handleHTMLUpload = async (e: React.ChangeEvent<HTMLInputElement>, toolId: string) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith(".html") && !file.name.endsWith(".htm")) {
+      alert("Please upload an HTML file (.html or .htm)");
+      return;
+    }
+
+    setUploadingHTML(true);
+    const tool = tools.find(t => t.id === toolId);
+    const url = await uploadToolHTML(file, tool?.code || "tool");
+    
+    if (url) {
+      await updateTool(toolId, { html_file_url: url });
+      loadData();
+      alert("HTML file uploaded successfully!");
+    } else {
+      alert("Failed to upload HTML file. Please try again.");
+    }
+    
+    setUploadingHTML(false);
+    e.target.value = "";
   };
 
   const handleProductSubmit = async (e: React.FormEvent) => {
@@ -896,16 +922,52 @@ export default function AdminPage() {
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="tool-route">Route</Label>
+                          <Label htmlFor="tool-route">Route Path</Label>
                           <Input
                             id="tool-route"
                             value={toolForm.route || ""}
                             onChange={(e) => setToolForm({ ...toolForm, route: e.target.value })}
-                            placeholder="/tools/ca-calculator"
+                            placeholder="/tools/ca"
                             required
                           />
                         </div>
                       </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="tool-html">HTML Content File</Label>
+                        <div className="space-y-2">
+                          {toolForm.html_file_url && (
+                            <div className="border rounded-lg p-3 bg-muted/30">
+                              <p className="text-sm text-muted-foreground mb-1">Current HTML file:</p>
+                              <a 
+                                href={toolForm.html_file_url} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="text-sm text-primary hover:underline"
+                              >
+                                View HTML File
+                              </a>
+                            </div>
+                          )}
+                          <Input
+                            id="tool-html"
+                            type="file"
+                            accept=".html,.htm"
+                            onChange={(e) => editingTool && handleHTMLUpload(e, editingTool)}
+                            disabled={uploadingHTML || !editingTool}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Upload HTML file (.html or .htm) - Only available when editing existing tool
+                          </p>
+                          {uploadingHTML && (
+                            <p className="text-xs text-primary flex items-center gap-2">
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              Uploading...
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-3 gap-4">
                         <div className="space-y-2">
                           <Label htmlFor="tool-display-order">Display Order</Label>
@@ -947,11 +1009,11 @@ export default function AdminPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Code</TableHead>
                       <TableHead>Name</TableHead>
+                      <TableHead>Code</TableHead>
                       <TableHead>Category</TableHead>
                       <TableHead>Route</TableHead>
-                      <TableHead>Type</TableHead>
+                      <TableHead>HTML Status</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
@@ -959,31 +1021,51 @@ export default function AdminPage() {
                   <TableBody>
                     {tools.map((tool) => (
                       <TableRow key={tool.id}>
-                        <TableCell className="font-mono text-sm">{tool.code}</TableCell>
                         <TableCell className="font-medium">{tool.name}</TableCell>
                         <TableCell>
-                          <Badge variant="outline">{tool.category.toUpperCase()}</Badge>
+                          <code className="text-xs">{tool.code}</code>
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{tool.route}</TableCell>
                         <TableCell>
-                          {tool.is_free ? (
-                            <Badge variant="secondary">Free</Badge>
+                          <Badge variant="outline">{tool.category}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <code className="text-xs">{tool.route}</code>
+                        </TableCell>
+                        <TableCell>
+                          {tool.html_file_url ? (
+                            <div className="flex items-center gap-2">
+                              <Badge variant="secondary">
+                                <CheckCircle className="mr-1 h-3 w-3" />
+                                HTML Uploaded
+                              </Badge>
+                              <a 
+                                href={tool.html_file_url} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="text-xs text-primary hover:underline"
+                              >
+                                View
+                              </a>
+                            </div>
                           ) : (
-                            <Badge>Licensed</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {tool.is_active ? (
-                            <Badge variant="secondary">
-                              <CheckCircle className="mr-1 h-3 w-3" />
-                              Active
+                            <Badge variant="outline">
+                              <AlertCircle className="mr-1 h-3 w-3" />
+                              No HTML
                             </Badge>
-                          ) : (
-                            <Badge variant="outline">Inactive</Badge>
                           )}
                         </TableCell>
                         <TableCell>
-                          <div className="flex gap-2">
+                          <div className="flex gap-1">
+                            {tool.is_free ? (
+                              <Badge variant="secondary">Free</Badge>
+                            ) : (
+                              <Badge variant="default">Licensed</Badge>
+                            )}
+                            {tool.is_active && <Badge variant="outline">Active</Badge>}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
                             <Button variant="ghost" size="sm" onClick={() => openToolDialog(tool)}>
                               <Pencil className="h-4 w-4" />
                             </Button>
