@@ -82,6 +82,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (error) throw error;
 
+    // Auto-admin: if admin_users table is empty, make this user the first admin
+    try {
+      const { data: existingAdmins } = await supabase
+        .from("admin_users")
+        .select("email")
+        .limit(1);
+
+      if (!existingAdmins || existingAdmins.length === 0) {
+        // First user - make them admin
+        await supabase
+          .from("admin_users")
+          .insert({ email });
+      }
+    } catch (err) {
+      console.error("Auto-admin check failed:", err);
+    }
+
     await refreshUser();
   };
 
