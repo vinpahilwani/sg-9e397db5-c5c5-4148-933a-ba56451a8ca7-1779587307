@@ -1,18 +1,22 @@
 import { supabase } from "@/lib/supabase";
 
 export async function getUserAllowedTools(email: string): Promise<string[]> {
-  // Get the current user's ID from the session
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  // Query active subscriptions for this user via email lookup
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
 
-  // Query active subscriptions for this user
+  if (!profile) return [];
+
   const { data, error } = await supabase
     .from("subscriptions")
     .select(`
       tool_id,
       tools!inner(code)
     `)
-    .eq("user_id", user.id)
+    .eq("user_id", profile.id)
     .eq("is_active", true)
     .gte("valid_till", new Date().toISOString());
 
