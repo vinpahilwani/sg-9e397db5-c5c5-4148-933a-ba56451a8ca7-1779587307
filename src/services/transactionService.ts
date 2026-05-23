@@ -1,150 +1,211 @@
 import { supabase } from "@/lib/supabase";
+import { CartItem } from "@/contexts/CartContext";
 
 export interface Transaction {
   id: string;
-  created_at: string;
-  name: string;
-  email: string;
-  mobile: string;
-  tools_selected: string;
-  subtotal: number;
-  gst_amount: number;
-  total_amount: number;
-  transaction_id: string | null;
+  user_id: string;
+  transaction_id: string;
+  payment_method: string;
+  amount: number;
   status: "pending" | "approved" | "rejected";
-  admin_notes: string | null;
-  screenshot_url: string | null;
+  cart_items: CartItem[];
+  payment_proof_url?: string;
+  rejection_reason?: string;
+  reviewed_by?: string;
+  reviewed_at?: string;
+  created_at: string;
+  updated_at: string;
 }
 
-/**
- * Create a new transaction (purchase request)
- */
-export async function createTransaction(
-  transaction: Omit<Transaction, "id" | "created_at">
-): Promise<Transaction | null> {
+export interface TransactionWithUser extends Transaction {
+  user_email?: string;
+  user_name?: string;
+}
+
+export async function submitTransaction(data: {
+  transactionId: string;
+  paymentMethod: string;
+  amount: number;
+  cartItems: CartItem[];
+  paymentProofUrl?: string;
+}) {
   try {
-    const { data, error } = await supabase
+    const { data: session } = await supabase.auth.getSession();
+    if (!session.session) {
+      return { success: false, error: "Not authenticated" };
+    }
+
+    const { data: result, error } = await supabase
       .from("transactions")
-      .insert(transaction)
+      .insert({
+        user_id: session.session.user.id,
+        transaction_id: data.transactionId,
+        payment_method: data.paymentMethod,
+        amount: data.amount,
+        cart_items: data.cartItems,
+        payment_proof_url: data.paymentProofUrl,
+        status: "pending",
+      })
       .select()
       .single();
 
-    if (error) throw error;
-    return data;
-  } catch (error) {
-    console.error("Error creating transaction:", error);
-    return null;
-  }
-}
-
-/**
- * Get all transactions (admin view)
- */
-export async function getAllTransactions(statusFilter?: string): Promise<Transaction[]> {
-  try {
-    let query = supabase
-      .from("transactions")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (statusFilter) {
-      query = query.eq("status", statusFilter);
+    if (error) {
+      console.error("Submit transaction error:", error);
+      return { success: false, error: error.message };
     }
 
-    const { data, error } = await query;
-
-    if (error) throw error;
-    return data || [];
-  } catch (error) {
-    console.error("Error fetching transactions:", error);
-    return [];
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error("Submit transaction error:", error);
+    return { success: false, error: error.message };
   }
 }
 
-/**
- * Get a single transaction by ID
- */
-export async function getTransactionById(id: string): Promise<Transaction | null> {
+export async function getUserTransactions() {
   try {
+    const { data: session } = await supabase.auth.getSession();
+    if (!session.session) {
+      return { success: false, error: "Not authenticated" };
+    }
+
     const { data, error } = await supabase
       .from("transactions")
       .select("*")
-      .eq("id", id)
-      .single();
-
-    if (error) throw error;
-    return data;
-  } catch (error) {
-    console.error("Error fetching transaction:", error);
-    return null;
-  }
-}
-
-/**
- * Get user's transactions
- */
-export async function getUserTransactions(email: string): Promise<Transaction[]> {
-  try {
-    const { data, error } = await supabase
-      .from("transactions")
-      .select("*")
-      .eq("email", email)
+      .eq("user_id", session.session.user.id)
       .order("created_at", { ascending: false });
 
-    if (error) throw error;
-    return data || [];
-  } catch (error) {
-    console.error("Error fetching user transactions:", error);
-    return [];
+    if (error) {
+      console.error("Get transactions error:", error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, data: data as Transaction[] };
+  } catch (error: any) {
+    console.error("Get transactions error:", error);
+    return { success: false, error: error.message };
   }
 }
 
-/**
- * Update transaction status and notes (admin action)
- */
-export async function updateTransaction(
-  id: string,
-  updates: Partial<Transaction>
-): Promise<boolean> {
+export async function getAllTransactions() {
   try {
+    const { data: transactions, error } = await supabase
+      .from("transactions")
+      .select(`
+        *,
+        profiles!transactions_user_id_fkey(email, full_name)
+      `)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Get all transactions error:", error);
+      return { success: false, error: error.message };
+    }
+
+    // Transform data to include user info
+    const transactionsWithUser = transactions?.map((t: any) => ({
+      ...t,
+      user_email: t.profiles?.email,
+      user_name: t.profiles?.full_name,
+    }));
+
+    return { success: true, data: transactionsWithUser as TransactionWithUser[] };
+  } catch (error: any) {
+    console.error("Get all transactions error:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function approveTransaction(transactionId: string) {
+  try {
+    const { data: session } = await supabase.auth.getSession();
+    if (!session.session) {
+      return { success: false, error: "Not authenticated" };
+    }
+
+    // Get transaction details
+    const { data: transaction, error: fetchError } = await supabase
+      .from("transactions")
+      .select("*")
+      .eq("id", transactionId)
+      .single();
+
+    if (fetchError || !transaction) {
+      return { success: false, error: "Transaction not found" };
+    }
+
+    // Update transaction status
+    const { error: updateError } = await supabase
+      .from("transactions")
+      .update({
+        status: "approved",
+        reviewed_by: session.session.user.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq("id", transactionId);
+
+    if (updateError) {
+      console.error("Approve transaction error:", updateError);
+      return { success: false, error: updateError.message };
+    }
+
+    // Create subscriptions for each cart item
+    const cartItems = transaction.cart_items as CartItem[];
+    const subscriptionPromises = cartItems.map((item) => {
+      const expiryDate = new Date();
+      expiryDate.setFullYear(expiryDate.getFullYear() + 1); // 1 year subscription
+
+      return supabase.from("subscriptions").insert({
+        user_id: transaction.user_id,
+        tool_id: item.tool_id,
+        expires_at: expiryDate.toISOString(),
+        is_active: true,
+        transaction_id: transactionId,
+      });
+    });
+
+    const results = await Promise.all(subscriptionPromises);
+    const failed = results.filter((r) => r.error);
+
+    if (failed.length > 0) {
+      console.error("Some subscriptions failed:", failed);
+      return {
+        success: false,
+        error: `Failed to create ${failed.length} subscription(s)`,
+      };
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Approve transaction error:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function rejectTransaction(transactionId: string, reason: string) {
+  try {
+    const { data: session } = await supabase.auth.getSession();
+    if (!session.session) {
+      return { success: false, error: "Not authenticated" };
+    }
+
     const { error } = await supabase
       .from("transactions")
-      .update(updates)
-      .eq("id", id);
+      .update({
+        status: "rejected",
+        rejection_reason: reason,
+        reviewed_by: session.session.user.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq("id", transactionId);
 
-    if (error) throw error;
-    return true;
-  } catch (error) {
-    console.error("Error updating transaction:", error);
-    return false;
-  }
-}
+    if (error) {
+      console.error("Reject transaction error:", error);
+      return { success: false, error: error.message };
+    }
 
-/**
- * Upload payment screenshot
- */
-export async function uploadPaymentScreenshot(file: File, transactionId: string): Promise<string | null> {
-  try {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `transaction-${transactionId}-${Date.now()}.${fileExt}`;
-    const filePath = `payment-screenshots/${fileName}`;
-
-    const { data, error } = await supabase.storage
-      .from("public")
-      .upload(filePath, file, {
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-    if (error) throw error;
-
-    const { data: urlData } = supabase.storage
-      .from("public")
-      .getPublicUrl(filePath);
-
-    return urlData.publicUrl;
-  } catch (error) {
-    console.error("Error uploading screenshot:", error);
-    return null;
+    return { success: true };
+  } catch (error: any) {
+    console.error("Reject transaction error:", error);
+    return { success: false, error: error.message };
   }
 }
