@@ -1,11 +1,13 @@
 ---
 title: Database schema restructure
-status: in_progress
+status: done
 priority: urgent
 type: feature
-tags: [database, schema]
+tags:
+- database
+- schema
 created_by: agent
-created_at: 2026-05-23T08:40:00Z
+created_at: 2026-05-23 08:40:00+00:00
 position: 6
 ---
 
