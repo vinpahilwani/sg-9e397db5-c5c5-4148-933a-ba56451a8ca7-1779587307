@@ -15,17 +15,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { user: authUser } } = await supabase.auth.getUser();
     
     if (authUser?.email) {
-      const [allowed_tools, adminStatus] = await Promise.all([
-        getUserAllowedTools(authUser.email),
-        checkIsAdmin(authUser.id)
-      ]);
-      
-      setUser({
-        id: authUser.id,
-        email: authUser.email,
-        allowed_tools: allowed_tools as AllowedTool[],
-      });
-      setIsAdmin(adminStatus);
+      try {
+        const [allowed_tools, adminStatus] = await Promise.all([
+          getUserAllowedTools(authUser.email).catch(() => []),
+          checkIsAdmin(authUser.id).catch(() => false)
+        ]);
+        
+        setUser({
+          id: authUser.id,
+          email: authUser.email,
+          allowed_tools: allowed_tools as AllowedTool[],
+        });
+        setIsAdmin(adminStatus);
+      } catch (error) {
+        console.error("Error fetching user details:", error);
+        // Still set user even if we can't get tools/admin status
+        setUser({
+          id: authUser.id,
+          email: authUser.email,
+          allowed_tools: [],
+        });
+        setIsAdmin(false);
+      }
     } else {
       setUser(null);
       setIsAdmin(false);
@@ -37,17 +48,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (session?.user?.email) {
-        const [allowed_tools, adminStatus] = await Promise.all([
-          getUserAllowedTools(session.user.email),
-          checkIsAdmin(session.user.id)
-        ]);
-        
-        setUser({
-          id: session.user.id,
-          email: session.user.email,
-          allowed_tools: allowed_tools as AllowedTool[],
-        });
-        setIsAdmin(adminStatus);
+        try {
+          const [allowed_tools, adminStatus] = await Promise.all([
+            getUserAllowedTools(session.user.email).catch(() => []),
+            checkIsAdmin(session.user.id).catch(() => false)
+          ]);
+          
+          setUser({
+            id: session.user.id,
+            email: session.user.email,
+            allowed_tools: allowed_tools as AllowedTool[],
+          });
+          setIsAdmin(adminStatus);
+        } catch (error) {
+          console.error("Error during auth initialization:", error);
+          // Still set user even if we can't get tools/admin status
+          setUser({
+            id: session.user.id,
+            email: session.user.email,
+            allowed_tools: [],
+          });
+          setIsAdmin(false);
+        }
       }
       setLoading(false);
     };
@@ -56,17 +78,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (session?.user?.email) {
-        const [allowed_tools, adminStatus] = await Promise.all([
-          getUserAllowedTools(session.user.email),
-          checkIsAdmin(session.user.id)
-        ]);
-        
-        setUser({
-          id: session.user.id,
-          email: session.user.email,
-          allowed_tools: allowed_tools as AllowedTool[],
-        });
-        setIsAdmin(adminStatus);
+        try {
+          const [allowed_tools, adminStatus] = await Promise.all([
+            getUserAllowedTools(session.user.email).catch(() => []),
+            checkIsAdmin(session.user.id).catch(() => false)
+          ]);
+          
+          setUser({
+            id: session.user.id,
+            email: session.user.email,
+            allowed_tools: allowed_tools as AllowedTool[],
+          });
+          setIsAdmin(adminStatus);
+        } catch (error) {
+          console.error("Error during auth state change:", error);
+          // Still set user even if we can't get tools/admin status
+          setUser({
+            id: session.user.id,
+            email: session.user.email,
+            allowed_tools: [],
+          });
+          setIsAdmin(false);
+        }
       } else {
         setUser(null);
         setIsAdmin(false);
