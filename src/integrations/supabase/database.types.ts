@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -18,15 +18,15 @@ export type Database = {
       admin_users: {
         Row: {
           created_at: string | null
-          email: string
+          user_id: string
         }
         Insert: {
           created_at?: string | null
-          email: string
+          user_id: string
         }
         Update: {
           created_at?: string | null
-          email?: string
+          user_id?: string
         }
         Relationships: []
       }
