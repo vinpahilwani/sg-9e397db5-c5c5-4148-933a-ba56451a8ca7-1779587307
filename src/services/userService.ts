@@ -3,6 +3,7 @@ import type { License } from "@/types";
 
 export interface UserWithLicenses {
   email: string;
+  mobile_number?: string;
   created_at: string;
   licenses: License[];
   active_tools: string[];
@@ -11,6 +12,20 @@ export interface UserWithLicenses {
 
 export async function getAllUsersWithLicenses(): Promise<UserWithLicenses[]> {
   try {
+    // Get profiles to fetch mobile numbers
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("email, mobile_number");
+      
+    const profileMap = new Map<string, string>();
+    if (profiles) {
+      profiles.forEach(p => {
+        if (p.email && p.mobile_number) {
+          profileMap.set(p.email, p.mobile_number);
+        }
+      });
+    }
+
     // Get all licenses
     const { data: licenses, error: licensesError } = await supabase
       .from("licenses")
@@ -26,6 +41,7 @@ export async function getAllUsersWithLicenses(): Promise<UserWithLicenses[]> {
       if (!userMap.has(license.email)) {
         userMap.set(license.email, {
           email: license.email,
+          mobile_number: profileMap.get(license.email),
           created_at: license.created_at,
           licenses: [],
           active_tools: [],
