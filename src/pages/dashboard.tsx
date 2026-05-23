@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Calculator, FileText, Building2, Hotel, Plane, Info, Users, Receipt, LogOut, AlertCircle, Globe, Clock, CheckCircle, XCircle, Calendar, ExternalLink } from "lucide-react";
+import { ExternalLink, Calendar, AlertCircle, Package, Clock, Loader2, User } from "lucide-react";
 import { getUserSubscriptions, type ToolSubscription } from "@/services/subscriptionService";
 import { getUserTransactions, type Transaction } from "@/services/transactionService";
 import { supabase } from "@/lib/supabase";
@@ -21,21 +21,18 @@ export default function DashboardPage() {
   const { user, loading, signOut } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("tools");
-  const [subscriptions, setSubscriptions] = useState<ToolSubscription[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [activeTab, setActiveTab] = useState<"tools" | "transactions" | "profile">("tools");
+  const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [loadingSubscriptions, setLoadingSubscriptions] = useState(true);
+  const [transactions, setTransactions] = useState<any[]>([]);
   const [loadingTransactions, setLoadingTransactions] = useState(false);
+  const [profile, setProfile] = useState<any>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({ email: "", mobile_number: "" });
   
   // Profile form state
-  const [profile, setProfile] = useState({
-    mobile_number: "",
-    gst_number: "",
-    city: "",
-    state: "",
-  });
-  const [profileForm, setProfileForm] = useState({
+  const [profileFormState, setProfileFormState] = useState({
     mobile: "",
     city: "",
     state: "gujarat",
@@ -59,9 +56,14 @@ export default function DashboardPage() {
   useEffect(() => {
     if (user) {
       loadSubscriptions();
-      loadProfile();
+      if (activeTab === "transactions") {
+        loadTransactions();
+      }
+      if (activeTab === "profile") {
+        loadProfile();
+      }
     }
-  }, [user]);
+  }, [user, activeTab]);
 
   const loadSubscriptions = async () => {
     if (!user) return;
@@ -123,35 +125,59 @@ export default function DashboardPage() {
 
   const loadTransactions = async () => {
     if (!user) return;
+    
     setLoadingTransactions(true);
-    const result = await getUserTransactions();
-    if (result.success && result.data) {
-      setTransactions(result.data);
+    try {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setTransactions(data || []);
+    } catch (err: any) {
+      console.error("Error loading transactions:", err);
+      toast({
+        title: "Error",
+        description: "Failed to load purchase history",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingTransactions(false);
     }
-    setLoadingTransactions(false);
   };
 
   const loadProfile = async () => {
     if (!user) return;
-    setLoadingProfile(true);
-    const { data } = await supabase
-      .from("profiles")
-      .select("mobile_number, gst_number, city, state")
-      .eq("id", user.id)
-      .single();
     
-    if (data) {
-      setProfile({
-        mobile_number: data.mobile_number || "",
-        gst_number: data.gst_number || "",
-        city: data.city || "",
-        state: data.state || "",
+    setLoadingProfile(true);
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      if (error) throw error;
+      setProfile(data);
+      setProfileForm({
+        email: data?.email || "",
+        mobile_number: data?.mobile_number || "",
       });
+    } catch (err: any) {
+      console.error("Error loading profile:", err);
+      toast({
+        title: "Error",
+        description: "Failed to load profile",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingProfile(false);
     }
-    setLoadingProfile(false);
   };
 
-  const handleProfileUpdate = async (e: React.FormEvent) => {
+  const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
 
@@ -269,15 +295,20 @@ export default function DashboardPage() {
         </header>
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full max-w-md grid-cols-3">
-              <TabsTrigger value="tools" onClick={() => activeTab !== 'tools' && loadSubscriptions()}>
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "tools" | "transactions" | "profile")}>
+            <TabsList className="grid w-full grid-cols-3 mb-8">
+              <TabsTrigger value="tools" className="flex items-center gap-2">
+                <Package className="h-4 w-4" />
                 My Tools
               </TabsTrigger>
-              <TabsTrigger value="transactions" onClick={() => !transactions.length && loadTransactions()}>
-                Transactions
+              <TabsTrigger value="transactions" className="flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                Purchase History
               </TabsTrigger>
-              <TabsTrigger value="profile">Profile</TabsTrigger>
+              <TabsTrigger value="profile" className="flex items-center gap-2">
+                <User className="h-4 w-4" />
+                Profile
+              </TabsTrigger>
             </TabsList>
 
             {/* My Tools Tab */}
@@ -518,80 +549,83 @@ export default function DashboardPage() {
             </TabsContent>
 
             {/* Profile Tab */}
-            <TabsContent value="profile" className="space-y-6">
-              <div className="mb-6">
-                <h2 className="text-2xl font-bold text-foreground mb-2">Profile Settings</h2>
-                <p className="text-muted-foreground">Manage your contact and billing information</p>
-              </div>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Personal Information</CardTitle>
-                  <CardDescription>Update your contact details for billing and communication</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {loadingProfile ? (
-                    <div className="flex justify-center py-8">
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <TabsContent value="profile">
+              {loadingProfile ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : (
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle>Profile Settings</CardTitle>
+                        <CardDescription>Manage your account information</CardDescription>
+                      </div>
+                      {!editingProfile ? (
+                        <Button onClick={() => setEditingProfile(true)} variant="outline">
+                          Edit Profile
+                        </Button>
+                      ) : (
+                        <div className="flex gap-2">
+                          <Button onClick={handleUpdateProfile} size="sm">
+                            Save Changes
+                          </Button>
+                          <Button 
+                            onClick={() => {
+                              setEditingProfile(false);
+                              setProfileForm({
+                                email: profile?.email || "",
+                                mobile_number: profile?.mobile_number || "",
+                              });
+                            }} 
+                            variant="outline"
+                            size="sm"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
                     </div>
-                  ) : (
-                    <form onSubmit={handleProfileUpdate} className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="mobile">Mobile Number</Label>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-sm font-medium text-foreground">Email</label>
                         <Input
-                          id="mobile"
-                          type="tel"
-                          value={profile.mobile_number}
-                          onChange={(e) => setProfile({ ...profile, mobile_number: e.target.value })}
-                          placeholder="+91 98765 43210"
+                          type="email"
+                          value={profileForm.email}
+                          disabled
+                          className="mt-1"
                         />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="city">City</Label>
-                        <Input
-                          id="city"
-                          value={profile.city}
-                          onChange={(e) => setProfile({ ...profile, city: e.target.value })}
-                          placeholder="Ahmedabad"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="state">State</Label>
-                        <Input
-                          id="state"
-                          value={profile.state}
-                          onChange={(e) => setProfile({ ...profile, state: e.target.value })}
-                          placeholder="Gujarat"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="gst">GST Number (Optional)</Label>
-                        <Input
-                          id="gst"
-                          value={profileForm.gst_number}
-                          onChange={(e) => setProfileForm({ ...profileForm, gst_number: e.target.value.toUpperCase() })}
-                          placeholder="22AAAAA0000A1Z5"
-                          maxLength={15}
-                          className={profileForm.gst_number && !validateGstNumber(profileForm.gst_number) ? "border-destructive" : ""}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          {profileForm.gst_number && !validateGstNumber(profileForm.gst_number)
-                            ? "❌ Invalid format. Example: 22AAAAA0000A1Z5"
-                            : "For GST invoice generation"
-                          }
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Email cannot be changed. Contact support if needed.
                         </p>
                       </div>
 
-                      <Button type="submit" className="w-full">
-                        Save Changes
-                      </Button>
-                    </form>
-                  )}
-                </CardContent>
-              </Card>
+                      <div>
+                        <label className="text-sm font-medium text-foreground">Mobile Number</label>
+                        <Input
+                          type="tel"
+                          value={profileForm.mobile_number}
+                          onChange={(e) => setProfileForm({ ...profileForm, mobile_number: e.target.value })}
+                          disabled={!editingProfile}
+                          placeholder="Enter your mobile number"
+                          className="mt-1"
+                        />
+                      </div>
+
+                      <div className="pt-4 border-t">
+                        <h3 className="text-sm font-medium mb-2">Account Information</h3>
+                        <div className="space-y-2 text-sm text-muted-foreground">
+                          <p>User ID: <span className="font-mono">{profile?.id}</span></p>
+                          <p>Joined: {profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : 'N/A'}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </TabsContent>
           </Tabs>
         </main>
